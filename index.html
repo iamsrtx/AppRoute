@@ -1,0 +1,2211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#f6f7f8" />
+  <title>SR Delivery App</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body, #root { height: 100%; width: 100%; }
+    body { overflow: hidden; -webkit-tap-highlight-color: transparent; background: #f6f7f8; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif; }
+    /* Fix Babel CDN button rendering */
+    button { display: inline-flex; align-items: center; justify-content: center; border: none; cursor: pointer; background: none; font-family: inherit; }
+    input, select { font-family: inherit; }
+    ::-webkit-scrollbar { width: 0; height: 0; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+    @keyframes scanline { 0%,100%{top:10%} 50%{top:85%} }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <script type="text/babel">
+    const { useState } = React;
+
+
+// ── DESIGN TOKENS (extracted from Figma) ──────────────────
+const C = {
+  bg:       "#f6f7f8",
+  card:     "#ffffff",
+  blue:     "#2583d8",
+  blueLt:   "#dfe9f4",
+  blueText: "#1173d4",
+  gold:     "#c9a227",
+  goldBg:   "#f5a623",
+  text:     "#000000",
+  sub:      "#888888",
+  border:   "#e8eaed",
+  green:    "#34a853",
+  greenLt:  "#e8f5e9",
+  red:      "#ea4335",
+  redLt:    "#fce8e6",
+  orange:   "#f5a623",
+};
+
+// ── FONT ──────────────────────────────────────────────────
+const F = {
+  base: `'-apple-system', 'SF Pro Display', 'Helvetica Neue', sans-serif`,
+};
+
+// ── DATA ──────────────────────────────────────────────────
+const SHIPMENTS = [
+  { id:"S-12551959912", name:"Tushar Bankar",    locality:"Kothrud",    address:"Flat 4B, Shree Ganesh Apt, Karve Road, Kothrud, Pune – 411038",            type:"Forward Delivery",    payment:"COD",     codAmt:51000, addrType:"Home",       pdd:"07/09/2024", client:"SELLER TEST NAME", service:"SD", zone:"0-2km",  basePay:15, codBonus:10, distBonus:1,  totalPay:26, status:"Pending", lat:18.5074, lng:73.8077 },
+  { id:"S-12551959913", name:"Priya Sharma",     locality:"Baner",      address:"Office 302, Baner Business Hub, Baner–Pashan Link Rd, Baner, Pune – 411045", type:"Forward Delivery",    payment:"Prepaid", codAmt:0,     addrType:"Commercial", pdd:"07/09/2024", client:"SALES DEMO",       service:"ND", zone:"2-4km",  basePay:15, codBonus:0,  distBonus:2,  totalPay:17, status:"Pending", lat:18.5590, lng:73.7868 },
+  { id:"S-12551959914", name:"Rahul Mehta",      locality:"Wakad",      address:"Plot 12, Lakeview Society, Datta Mandir Rd, Wakad, Pune – 411057",            type:"XpressBees Premium",  payment:"COD",     codAmt:1800,  addrType:"Home",       pdd:"07/09/2024", client:"QUICKMART",        service:"SD", zone:"4+km",   basePay:15, codBonus:10, distBonus:3,  xbPremium:10, totalPay:38, status:"Pending", lat:18.5912, lng:73.7613 },
+  { id:"S-12551959900", name:"Anita Kulkarni",   locality:"Kothrud",    address:"Wing C, Flat 7, Mangal CHS, Paud Rd, Kothrud, Pune – 411038",                 type:"RTO Handover",        payment:"COD",     codAmt:3200,  addrType:"Home",       pdd:"05/09/2024", client:"SELLER TEST NAME", service:"SD", zone:"0-2km",  basePay:12, codBonus:0,  distBonus:1,  totalPay:13, status:"Pending", lat:18.5020, lng:73.8105 },
+  { id:"S-12551959915", name:"Vikram Joshi",     locality:"Aundh",      address:"B-14, Parihar Chowk, Aundh, Pune – 411007",                                   type:"Forward Delivery",    payment:"Prepaid", codAmt:0,     addrType:"Home",       pdd:"07/09/2024", client:"FLIPKART",         service:"SD", zone:"2-4km",  basePay:15, codBonus:0,  distBonus:2,  flipkart:12, totalPay:29, status:"Pending", lat:18.5590, lng:73.8077 },
+  { id:"S-12551959916", name:"Sneha Patil",      locality:"Shivajinagar",address:"Flat 8, Shivdatta Apt, FC Road, Shivajinagar, Pune – 411005",                 type:"Forward Delivery",    payment:"COD",     codAmt:4500,  addrType:"Home",       pdd:"07/09/2024", client:"MEESHO",           service:"ND", zone:"0-2km",  basePay:15, codBonus:10, distBonus:1,  totalPay:26, status:"Pending", lat:18.5308, lng:73.8474 },
+  { id:"S-12551959917", name:"Arjun Desai",      locality:"Hinjewadi",  address:"Phase 2, Plot 44, Rajiv Gandhi InfoTech Park, Hinjewadi, Pune – 411057",       type:"Forward Delivery",    payment:"Prepaid", codAmt:0,     addrType:"Commercial", pdd:"07/09/2024", client:"AMAZON",           service:"SD", zone:"4+km",   basePay:15, codBonus:0,  distBonus:3,  totalPay:18, status:"Pending", lat:18.5912, lng:73.7390 },
+  { id:"S-12551959918", name:"Pooja Nair",       locality:"Hadapsar",   address:"Wing A, Flat 203, Magarpatta City, Hadapsar, Pune – 411013",                   type:"Forward Delivery",    payment:"COD",     codAmt:2200,  addrType:"Home",       pdd:"07/09/2024", client:"NYKAA",            service:"SD", zone:"4+km",   basePay:15, codBonus:10, distBonus:3,  totalPay:28, status:"Pending", lat:18.5089, lng:73.9260 },
+  { id:"S-12551959919", name:"Sanjay Iyer",      locality:"Koregaon Park",address:"Lane 5, North Main Rd, Koregaon Park, Pune – 411001",                        type:"XpressBees Priority", payment:"Prepaid", codAmt:0,     addrType:"Home",       pdd:"07/09/2024", client:"MYNTRA",           service:"ND", zone:"2-4km",  basePay:15, codBonus:0,  distBonus:2,  xbPriority:11, totalPay:28, status:"Pending", lat:18.5362, lng:73.8940 },
+  { id:"S-12551959920", name:"Kavita Rane",      locality:"Karve Nagar", address:"Flat 501, Shree Sai Heights, Karve Nagar, Pune – 411052",                     type:"Forward Delivery",    payment:"COD",     codAmt:8900,  addrType:"Home",       pdd:"07/09/2024", client:"AJIO",             service:"SD", zone:"0-2km",  basePay:15, codBonus:10, distBonus:1,  totalPay:26, status:"Pending", lat:18.4980, lng:73.8190 },
+  { id:"S-12551959921", name:"Deepak Kulkarni",  locality:"Pimpri",     address:"House 22, Gandhi Nagar, Pimpri, Pune – 411018",                                type:"Forward Delivery",    payment:"Prepaid", codAmt:0,     addrType:"Home",       pdd:"07/09/2024", client:"FLIPKART",         service:"SD", zone:"4+km",   basePay:15, codBonus:0,  distBonus:3,  flipkart:12, totalPay:30, status:"Pending", lat:18.6279, lng:73.7997 },
+  { id:"S-12551959922", name:"Rupali Bhosale",   locality:"Viman Nagar", address:"B-602, Sky Loft, Viman Nagar, Pune – 411014",                                 type:"Forward Delivery",    payment:"COD",     codAmt:1350,  addrType:"Home",       pdd:"07/09/2024", client:"SELLER TEST NAME", service:"SD", zone:"4+km",   basePay:15, codBonus:10, distBonus:3,  totalPay:28, status:"Pending", lat:18.5679, lng:73.9143 },
+  { id:"S-12551959923", name:"Nitin Shinde",     locality:"Deccan",     address:"Flat 302, Tilak Road, Deccan Gymkhana, Pune – 411004",                         type:"RTO Handover",        payment:"Prepaid", codAmt:0,     addrType:"Commercial", pdd:"05/09/2024", client:"MEESHO",           service:"ND", zone:"0-2km",  basePay:12, codBonus:0,  distBonus:1,  totalPay:13, status:"Pending", lat:18.5196, lng:73.8414 },
+  { id:"S-12551959924", name:"Aisha Khan",       locality:"Kharadi",    address:"Office 11, EON IT Park, Kharadi, Pune – 411014",                               type:"Forward Delivery",    payment:"Prepaid", codAmt:0,     addrType:"Commercial", pdd:"07/09/2024", client:"AMAZON",           service:"SD", zone:"4+km",   basePay:15, codBonus:0,  distBonus:3,  totalPay:18, status:"Pending", lat:18.5513, lng:73.9375 },
+  { id:"S-12551959925", name:"Rohan Gaikwad",    locality:"Warje",      address:"Row House 7, Warje Housing Society, Warje, Pune – 411058",                     type:"Forward Delivery",    payment:"COD",     codAmt:3100,  addrType:"Home",       pdd:"07/09/2024", client:"QUICKMART",        service:"SD", zone:"0-2km",  basePay:15, codBonus:10, distBonus:1,  totalPay:26, status:"Pending", lat:18.4903, lng:73.8024 },
+  { id:"S-12551959926", name:"Meena Subramaniam",locality:"Pashan",     address:"12, Pashan–Sus Road, Pashan, Pune – 411021",                                   type:"Forward Delivery",    payment:"Prepaid", codAmt:0,     addrType:"Home",       pdd:"07/09/2024", client:"NYKAA",            service:"ND", zone:"2-4km",  basePay:15, codBonus:0,  distBonus:2,  totalPay:17, status:"Pending", lat:18.5431, lng:73.7880 },
+  { id:"S-12551959927", name:"Gaurav Tiwari",    locality:"Kalyani Nagar",address:"Tower C, Flat 1104, Eon Free Zone, Kalyani Nagar, Pune – 411006",            type:"XpressBees Premium",  payment:"COD",     codAmt:6750,  addrType:"Home",       pdd:"07/09/2024", client:"SELLER TEST NAME", service:"SD", zone:"2-4km",  basePay:15, codBonus:10, distBonus:2,  xbPremium:10, totalPay:37, status:"Pending", lat:18.5463, lng:73.9010 },
+  { id:"S-12551959928", name:"Sunita Wagh",      locality:"Pimple Saudagar",address:"Sector 27, Flat 3B, Pimple Saudagar, Pune – 411027",                      type:"Forward Delivery",    payment:"Prepaid", codAmt:0,     addrType:"Home",       pdd:"07/09/2024", client:"AMAZON",           service:"SD", zone:"4+km",   basePay:15, codBonus:0,  distBonus:3,  totalPay:18, status:"Pending", lat:18.6094, lng:73.7908 },
+  { id:"S-12551959929", name:"Hemant More",      locality:"Katraj",     address:"Plot 88, Katraj–Dehu Road Bypass, Katraj, Pune – 411046",                      type:"Forward Delivery",    payment:"COD",     codAmt:980,   addrType:"Home",       pdd:"07/09/2024", client:"FLIPKART",         service:"SD", zone:"4+km",   basePay:15, codBonus:10, distBonus:3,  flipkart:12, totalPay:40, status:"Pending", lat:18.4530, lng:73.8600 },
+  { id:"S-12551959930", name:"Lalita Chopde",    locality:"Bavdhan",    address:"Bungalow 14, Bavdhan Khurd, Bavdhan, Pune – 411021",                           type:"Forward Delivery",    payment:"Prepaid", codAmt:0,     addrType:"Home",       pdd:"07/09/2024", client:"MYNTRA",           service:"ND", zone:"2-4km",  basePay:15, codBonus:0,  distBonus:2,  totalPay:17, status:"Pending", lat:18.5221, lng:73.7774 },
+  { id:"S-12551959931", name:"Tejas Marathe",    locality:"Kondhwa",    address:"Flat 204, Nanded City Phase 2, Kondhwa, Pune – 411048",                        type:"Forward Delivery",    payment:"COD",     codAmt:2600,  addrType:"Home",       pdd:"07/09/2024", client:"MEESHO",           service:"SD", zone:"4+km",   basePay:15, codBonus:10, distBonus:3,  totalPay:28, status:"Pending", lat:18.4700, lng:73.8770 },
+  { id:"S-12551959932", name:"Ashwini Naik",     locality:"Tingre Nagar",address:"32, Dhanori–Lohegaon Rd, Tingre Nagar, Pune – 411032",                       type:"Forward Delivery",    payment:"Prepaid", codAmt:0,     addrType:"Home",       pdd:"07/09/2024", client:"AJIO",             service:"SD", zone:"4+km",   basePay:15, codBonus:0,  distBonus:3,  totalPay:18, status:"Pending", lat:18.5850, lng:73.9030 },
+  { id:"S-12551959933", name:"Kiran Lokhande",   locality:"Dhankawadi", address:"House 44, Swami Vivekanand Rd, Dhankawadi, Pune – 411043",                     type:"RTO Handover",        payment:"COD",     codAmt:1500,  addrType:"Home",       pdd:"05/09/2024", client:"QUICKMART",        service:"SD", zone:"2-4km",  basePay:12, codBonus:0,  distBonus:2,  totalPay:14, status:"Pending", lat:18.4780, lng:73.8530 },
+  { id:"S-12551959934", name:"Nalini Deshmukh",  locality:"Erandwane",  address:"6B, Prabhat Road, Erandwane, Pune – 411004",                                   type:"Forward Delivery",    payment:"COD",     codAmt:5200,  addrType:"Home",       pdd:"07/09/2024", client:"NYKAA",            service:"ND", zone:"0-2km",  basePay:15, codBonus:10, distBonus:1,  totalPay:26, status:"Pending", lat:18.5050, lng:73.8296 },
+  { id:"S-12551959935", name:"Santosh Pawar",    locality:"Dhanori",    address:"Plot 9, Near Dhanori Lake, Dhanori, Pune – 411015",                            type:"Forward Delivery",    payment:"Prepaid", codAmt:0,     addrType:"Home",       pdd:"07/09/2024", client:"AMAZON",           service:"SD", zone:"4+km",   basePay:15, codBonus:0,  distBonus:3,  totalPay:18, status:"Pending", lat:18.5970, lng:73.9140 },
+  { id:"S-12551959936", name:"Vandana Gore",     locality:"Wanowrie",   address:"Flat 401, Satara Road, Wanowrie, Pune – 411040",                               type:"XpressBees Priority", payment:"COD",     codAmt:3800,  addrType:"Home",       pdd:"07/09/2024", client:"FLIPKART",         service:"SD", zone:"2-4km",  basePay:15, codBonus:10, distBonus:2,  xbPriority:11, flipkart:12, totalPay:50, status:"Pending", lat:18.4970, lng:73.8780 },
+  { id:"S-12551959937", name:"Amit Ghosalkar",   locality:"Nigdi",      address:"Sector 23, Pradhikaran, Nigdi, Pune – 411044",                                 type:"Forward Delivery",    payment:"Prepaid", codAmt:0,     addrType:"Home",       pdd:"07/09/2024", client:"MEESHO",           service:"ND", zone:"4+km",   basePay:15, codBonus:0,  distBonus:3,  totalPay:18, status:"Pending", lat:18.6490, lng:73.7680 },
+  { id:"S-12551959938", name:"Bhagyashri Mane",  locality:"Camp",       address:"17, Moledina Road, Camp, Pune – 411001",                                       type:"Forward Delivery",    payment:"COD",     codAmt:7200,  addrType:"Commercial", pdd:"07/09/2024", client:"SELLER TEST NAME", service:"SD", zone:"2-4km",  basePay:15, codBonus:10, distBonus:2,  totalPay:27, status:"Pending", lat:18.5179, lng:73.8782 },
+];
+
+// Hub — Kothrud warehouse
+const HUB = { name: "Kothrud Hub", lat: 18.5100, lng: 73.8200 };
+
+const EARNINGS = {
+  total: 2245, lastWeek: 1950, nextPayday: "Monday",
+  basePayout: 1365, bonuses: 330, xbPremPriority: 157, flipkart: 330,
+  deliveries: 91, ratePerDel: 15,
+  weekData: [85, 104, 43, 0, 85, 121, 17],
+};
+
+// ── ICONS (inline SVG) ────────────────────────────────────
+const ChevronLeft = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+    <path d="M15 18l-6-6 6-6" stroke={C.text} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+  </svg>
+);
+const HomeIcon = ({ active }) => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+    <path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z" stroke={active ? C.blue : C.sub} strokeWidth="1.8" fill={active ? C.blueLt : "none"}/>
+    <path d="M9 21V12h6v9" stroke={active ? C.blue : C.sub} strokeWidth="1.8" strokeLinecap="round"/>
+  </svg>
+);
+const TasksIcon = ({ active }) => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+    <rect x="5" y="3" width="14" height="18" rx="2" stroke={active ? C.blue : C.sub} strokeWidth="1.8"/>
+    <path d="M9 8h6M9 12h6M9 16h4" stroke={active ? C.blue : C.sub} strokeWidth="1.8" strokeLinecap="round"/>
+  </svg>
+);
+const EarningsIcon = ({ active }) => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+    <circle cx="12" cy="12" r="9" stroke={active ? C.blue : C.sub} strokeWidth="1.8" fill={active ? C.blueLt : "none"}/>
+    <path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 010 3H10a1.5 1.5 0 000 3h4.5" stroke={active ? C.blue : C.sub} strokeWidth="1.8" strokeLinecap="round"/>
+  </svg>
+);
+const HelpIcon = ({ active }) => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+    <circle cx="12" cy="12" r="9" stroke={active ? C.blue : C.sub} strokeWidth="1.8"/>
+    <path d="M12 17h.01M10 9a2 2 0 114 0c0 1.5-2 2-2 3" stroke={active ? C.blue : C.sub} strokeWidth="1.8" strokeLinecap="round"/>
+  </svg>
+);
+const ArrowRight = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+    <path d="M9 18l6-6-6-6" stroke={C.sub} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+  </svg>
+);
+const UpArrow = () => (
+  <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+    <path d="M12 19V5M5 12l7-7 7 7" stroke={C.green} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+  </svg>
+);
+
+// ── SHARED ────────────────────────────────────────────────
+const StatusBar = () => (
+  <div style={{ height: 44, background: C.card, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 16px", flexShrink: 0 }}>
+    <span style={{ fontFamily: F.base, fontWeight: 600, fontSize: 15, color: C.text }}>9:41</span>
+    <span style={{ fontFamily: F.base, fontSize: 12, color: C.text }}>▲ 4G ●●●● 🔋</span>
+  </div>
+);
+
+const Header = ({ title, onBack, rightEl }) => (
+  <div style={{ height: 56, background: C.card, display: "flex", alignItems: "center", padding: "0 16px", borderBottom: `1px solid ${C.border}`, flexShrink: 0, position: "relative" }}>
+    {onBack ? (
+      <button onClick={onBack} style={{ background: "none", border: "none", cursor: "pointer", padding: 0, marginRight: 8 }}>
+        <ChevronLeft />
+      </button>
+    ) : (
+      <div style={{ width: 32 }} />
+    )}
+    <span style={{ fontFamily: F.base, fontWeight: 600, fontSize: 20, color: C.text, flex: 1, textAlign: "center" }}>{title}</span>
+    {rightEl || <div style={{ width: 32 }} />}
+  </div>
+);
+
+const BottomNav = ({ active, navigate }) => {
+  const tabs = [
+    { id: "home",     label: "Home",     Icon: HomeIcon },
+    { id: "tasks",    label: "Tasks",    Icon: TasksIcon },
+    { id: "earnings", label: "Earnings", Icon: EarningsIcon },
+    { id: "help",     label: "Help",     Icon: HelpIcon },
+  ];
+  return (
+    <div style={{ display: "flex", background: C.card, borderTop: `1px solid ${C.border}`, height: 72, flexShrink: 0 }}>
+      {tabs.map(t => {
+        const isActive = active === t.id || (t.id === "tasks" && active === "shipmentlist");
+        return (
+          <button key={t.id} onClick={() => navigate(t.id)} style={{ flex: 1, background: "none", border: "none", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, cursor: "pointer" }}>
+            <t.Icon active={isActive} />
+            <span style={{ fontFamily: F.base, fontSize: 11, fontWeight: isActive ? 600 : 400, color: isActive ? C.blue : C.sub }}>{t.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
+const EarnBadge = ({ amount, compact }) => (
+  <div style={{ display: "inline-flex", alignItems: "center", gap: 3, background: C.greenLt, borderRadius: 6, padding: compact ? "2px 7px" : "4px 10px" }}>
+    <span style={{ color: C.green, fontFamily: F.base, fontWeight: 700, fontSize: compact ? 12 : 14 }}>+₹{amount}</span>
+  </div>
+);
+
+// ── SCREEN 1: HOME ────────────────────────────────────────
+const HomeScreen = ({ navigate }) => (
+  <div style={{ display: "flex", flexDirection: "column", height: "100%", background: C.bg, fontFamily: F.base }}>
+
+    {/* Top bar */}
+    <div style={{ background: C.card, padding: "10px 16px 12px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <button style={{ background: "none", border: "none", cursor: "pointer" }}>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M3 12h18M3 18h18" stroke={C.text} strokeWidth="2" strokeLinecap="round"/></svg>
+      </button>
+      <span style={{ fontWeight: 600, fontSize: 18, color: C.text }}>Unified App Home</span>
+      <button style={{ background: "none", border: "none", cursor: "pointer" }}>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" stroke={C.text} strokeWidth="1.8"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke={C.text} strokeWidth="1.8" strokeLinecap="round"/></svg>
+      </button>
+    </div>
+
+    <div style={{ flex: 1, overflowY: "auto" }}>
+      {/* Earnings card */}
+      <div style={{ background: C.card, margin: "10px 12px", borderRadius: 16, padding: "16px 18px", boxShadow: "0 1px 6px rgba(0,0,0,0.06)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 4 }}>
+          <span style={{ fontSize: 14, fontWeight: 600, color: C.text }}>Today's Earnings</span>
+          <span style={{ fontSize: 13, color: C.sub }}>Yesterday: ₹1250</span>
+        </div>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginBottom: 4 }}>
+          <span style={{ fontSize: 32, fontWeight: 700, color: C.text }}>₹800</span>
+          <span style={{ fontSize: 16, color: C.sub }}>/₹1500</span>
+          <div style={{ marginLeft: "auto", textAlign: "right" }}>
+            <div style={{ fontSize: 12, color: C.sub }}>5 hours logged today</div>
+          </div>
+        </div>
+        {/* Progress bar */}
+        <div style={{ height: 8, background: C.border, borderRadius: 99, overflow: "hidden", marginBottom: 14 }}>
+          <div style={{ height: "100%", width: "53%", background: C.gold, borderRadius: 99 }} />
+        </div>
+        {/* Incentive rows */}
+        <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: 12, display: "flex", flexDirection: "column", gap: 10 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ width: 32, height: 32, borderRadius: "50%", background: C.blueLt, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" fill={C.blue}/></svg>
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 14, fontWeight: 600, color: C.text }}>Welcome Incentive</div>
+              <div style={{ fontSize: 12, color: C.sub }}>Completed 10 shipments</div>
+            </div>
+            <span style={{ fontSize: 14, fontWeight: 700, color: C.green }}>+₹200</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ width: 32, height: 32, borderRadius: "50%", background: C.blueLt, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 9H4.5a2.5 2.5 0 010-5H6" stroke={C.blue} strokeWidth="1.8" strokeLinecap="round"/><path d="M18 9h1.5a2.5 2.5 0 000-5H18" stroke={C.blue} strokeWidth="1.8" strokeLinecap="round"/><path d="M4 22h16M12 2v7m0 0H8m4 0h4" stroke={C.blue} strokeWidth="1.8" strokeLinecap="round"/></svg>
+            </div>
+            <div style={{ flex: 1 }}>
+              <span style={{ fontSize: 14, fontWeight: 600, color: C.text }}>Next incentive of ₹400 in 2 days</span>
+            </div>
+          </div>
+        </div>
+        <div style={{ borderTop: `1px solid ${C.border}`, marginTop: 12, paddingTop: 10, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <span style={{ fontSize: 13, color: C.sub }}>Next payment on <b style={{ color: C.text }}>Monday</b></span>
+          <button onClick={() => navigate("earnings")} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 13, color: C.blue, fontWeight: 600 }}>View all earnings</button>
+        </div>
+      </div>
+
+      {/* Rate card banner */}
+      <div style={{ background: C.card, margin: "0 12px 10px", borderRadius: 16, padding: "14px 16px", boxShadow: "0 1px 6px rgba(0,0,0,0.06)" }}>
+        <div style={{ fontSize: 15, fontWeight: 600, color: C.text, marginBottom: 2 }}>Your delivery rates have changed.</div>
+        <div style={{ fontSize: 12, color: C.sub, marginBottom: 12 }}>Zone-wise rate card now LIVE!!</div>
+        <button style={{ background: C.blue, color: "white", border: "none", borderRadius: 10, padding: "8px 20px", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>Know more</button>
+      </div>
+
+      {/* Carousel dots */}
+      <div style={{ display: "flex", gap: 6, justifyContent: "center", marginBottom: 10 }}>
+        <div style={{ width: 8, height: 8, borderRadius: "50%", background: C.blue }} />
+        <div style={{ width: 8, height: 8, borderRadius: "50%", background: C.border }} />
+        <div style={{ width: 8, height: 8, borderRadius: "50%", background: C.border }} />
+      </div>
+
+      {/* Diwali Bonanza banner */}
+      <div style={{ background: C.goldBg, margin: "0 12px 10px", borderRadius: 16, padding: "16px 18px", position: "relative", overflow: "hidden" }}>
+        <div style={{ position: "absolute", top: 12, right: 16, fontSize: 24 }}>🎉</div>
+        <div style={{ fontSize: 18, fontWeight: 700, color: "white", marginBottom: 6 }}>Diwali Bonanza</div>
+        <div style={{ fontSize: 14, color: "rgba(255,255,255,0.9)", marginBottom: 14 }}>Earn <b>₹5 extra</b> per shipment from 10th to 15th October.</div>
+        <button style={{ background: "white", color: C.text, border: "none", borderRadius: 20, padding: "7px 20px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Enroll now</button>
+      </div>
+
+      {/* Start Working CTA */}
+      <div style={{ margin: "0 12px 10px" }}>
+        <button onClick={() => navigate("tasks")} style={{ width: "100%", background: C.gold, color: "white", border: "none", borderRadius: 12, padding: "16px 0", fontSize: 17, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><polygon points="5,3 19,12 5,21" fill="white"/></svg>
+          Start working
+        </button>
+      </div>
+
+      {/* Facility Executive */}
+      <div style={{ margin: "0 12px 16px" }}>
+        <button style={{ width: "100%", background: C.card, color: C.text, border: `1px solid ${C.border}`, borderRadius: 12, padding: "14px 0", fontSize: 15, fontWeight: 500, cursor: "pointer" }}>
+          Facility Executive
+        </button>
+      </div>
+    </div>
+
+    <BottomNav active="home" navigate={navigate} />
+  </div>
+);
+
+// ── SCREEN 2: TASKS DASHBOARD ─────────────────────────────
+const TasksScreen = ({ navigate, routeHasProgress }) => {
+  const delivery = { pending: 4, delivered: 12, undelivered: 0 };
+  const rto      = { pending: 1, completed: 0 };
+  const cod      = { total: 204000, collected: 0 };
+  const jobs     = { total: 18, completed: 12, pending: 6 };
+  const earned   = 276;
+  const potential= SHIPMENTS.filter(s => s.status === "Pending").reduce((a, s) => a + s.totalPay, 0);
+  const target   = earned + potential;
+  const pct      = Math.round((earned / target) * 100);
+  const delEarn  = SHIPMENTS.filter(s => s.type !== "RTO Handover" && s.status === "Pending").reduce((a,s)=>a+s.totalPay,0);
+  const rtoEarn  = SHIPMENTS.filter(s => s.type === "RTO Handover" && s.status === "Pending").reduce((a,s)=>a+s.totalPay,0);
+
+  // SVG donut vars removed — using bar progress now
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", height: "100%", background: C.bg, fontFamily: F.base }}>
+
+
+      {/* ── Header ── */}
+      <div style={{ background: C.card, padding: "12px 16px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: `1px solid ${C.border}`, flexShrink: 0 }}>
+        <div>
+          <div style={{ fontSize: 18, fontWeight: 700, color: C.text }}>Tasks Dashboard</div>
+          <div style={{ fontSize: 11, color: C.sub, marginTop: 1 }}>2nd Jan · User Id: 505172</div>
+        </div>
+        <div style={{ display: "flex", gap: 16 }}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" stroke={C.text} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" stroke={C.text} strokeWidth="1.8"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke={C.text} strokeWidth="1.8" strokeLinecap="round"/></svg>
+        </div>
+      </div>
+
+      <div style={{ flex: 1, overflowY: "auto", padding: "12px 12px 10px", display: "flex", flexDirection: "column", gap: 10 }}>
+
+        {/* ── 1. JOBS + EARNINGS — merged hero card ── */}
+        <div style={{ background: C.card, borderRadius: 16, padding: "16px 16px 14px", boxShadow: "0 1px 8px rgba(0,0,0,0.07)" }}>
+
+          {/* Row 1: earned (left) + potential callout (right) */}
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
+            <div>
+              <div style={{ fontSize: 11, color: C.sub, fontWeight: 500, marginBottom: 2 }}>Earned today</div>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 5 }}>
+                <span style={{ fontSize: 28, fontWeight: 800, color: C.text }}>₹{earned}</span>
+                <span style={{ fontSize: 13, color: C.sub }}>/ ₹{target}</span>
+              </div>
+            </div>
+            <div style={{ background: C.greenLt, border: `1.5px solid ${C.green}`, borderRadius: 12, padding: "8px 14px", textAlign: "center", minWidth: 90 }}>
+              <div style={{ fontSize: 20, fontWeight: 900, color: C.green, lineHeight: 1 }}>+₹{potential}</div>
+              <div style={{ fontSize: 9, color: C.green, opacity: 0.8, marginTop: 3, fontWeight: 600 }}>if {jobs.pending} jobs done</div>
+            </div>
+          </div>
+
+          {/* Progress bar */}
+          <div style={{ marginBottom: 12 }}>
+            <div style={{ height: 8, background: C.border, borderRadius: 99, overflow: "hidden", display: "flex" }}>
+              <div style={{ width: `${pct}%`, background: C.green, borderRadius: "99px 0 0 99px" }} />
+              <div style={{ width: `${100 - pct}%`, background: C.blueLt, borderRadius: "0 99px 99px 0" }} />
+            </div>
+          </div>
+
+          {/* Job stat pills — white bg, black numbers, grey labels */}
+          <div style={{ display: "flex", gap: 6 }}>
+            {[
+              { label: "Completed", val: jobs.completed       },
+              { label: "Pending",   val: jobs.pending         },
+              { label: "Missed",    val: delivery.undelivered },
+            ].map(s => (
+              <div key={s.label} style={{ flex: 1, background: C.bg, borderRadius: 9, padding: "7px 4px", textAlign: "center" }}>
+                <div style={{ fontSize: 18, fontWeight: 800, color: C.text }}>{s.val}</div>
+                <div style={{ fontSize: 9, color: C.sub, marginTop: 1 }}>{s.label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* ── PLAN MY ROUTE banner ── */}
+        <button onClick={() => navigate("routeplanner")} style={{
+          background: "white", border: `1.5px solid ${C.blue}`,
+          borderRadius: 14, padding: "13px 16px", cursor: "pointer",
+          display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left",
+        }}>
+          <div style={{ width: 42, height: 42, borderRadius: 12, background: C.blueLt, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M3 11l19-9-9 19-2-8-8-2z" stroke={C.blue} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </div>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: C.text }}>{routeHasProgress ? "Resume Route Guidance" : "Plan My Route"}</div>
+            <div style={{ fontSize: 12, color: C.sub, marginTop: 1 }}>{routeHasProgress ? `Route in progress · tap to continue` : `Auto-optimised for ${SHIPMENTS.length} stops · saves time & fuel`}</div>
+          </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke={C.sub} strokeWidth="2" strokeLinecap="round"/></svg>
+        </button>
+
+        {/* ── 2. COD COLLECTION ── */}
+        <div style={{ background: C.card, borderRadius: 14, padding: "14px 16px", boxShadow: "0 1px 6px rgba(0,0,0,0.06)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+            <div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: C.text }}>COD Collection</div>
+              <div style={{ fontSize: 11, color: C.sub }}>Cash to collect from customers</div>
+            </div>
+            <div style={{ background: "#FFF3E0", borderRadius: 8, padding: "4px 10px" }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: C.orange }}>⚠ ₹{(cod.total - cod.collected).toLocaleString("en-IN")} owed</span>
+            </div>
+          </div>
+
+          {/* Neutral tiles — no 3 tinted colours */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6, marginBottom: 10 }}>
+            {[
+              { label: "Total",      val: cod.total                },
+              { label: "Collected",  val: cod.collected            },
+              { label: "Still Owed", val: cod.total - cod.collected},
+            ].map(c => (
+              <div key={c.label} style={{ background: C.bg, borderRadius: 10, padding: "9px 6px", textAlign: "center" }}>
+                <div style={{ fontSize: 12, fontWeight: 800, color: C.text }}>₹{c.val.toLocaleString("en-IN")}</div>
+                <div style={{ fontSize: 9, color: C.sub, marginTop: 2 }}>{c.label}</div>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ height: 5, background: C.border, borderRadius: 99, overflow: "hidden" }}>
+            <div style={{ height: "100%", width: cod.collected === 0 ? "0%" : `${Math.round(cod.collected/cod.total*100)}%`, background: C.green, borderRadius: 99 }} />
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: C.sub, marginTop: 4 }}>
+            <span>₹{cod.collected} collected</span>
+            <span>{cod.collected === 0 ? 0 : Math.round(cod.collected/cod.total*100)}% done</span>
+          </div>
+        </div>
+
+        {/* ── 3. DELIVERY + RTO — horizontal rows, white cards, single accent ── */}
+        <div style={{ background: C.card, borderRadius: 14, overflow: "hidden", boxShadow: "0 1px 6px rgba(0,0,0,0.06)" }}>
+
+          {/* Delivery row */}
+          <button onClick={() => navigate("shipmentlist")} style={{
+            width: "100%", background: "none", border: "none", cursor: "pointer",
+            padding: "13px 16px", display: "flex", alignItems: "center", gap: 12,
+            borderBottom: `1px solid ${C.border}`,
+            borderLeft: `3px solid ${C.blue}`,
+          }}>
+            <div style={{ width: 36, height: 36, borderRadius: 10, background: C.blueLt, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8l1 12a2 2 0 002 2h8a2 2 0 002-2l1-12" stroke={C.blue} strokeWidth="1.8" strokeLinecap="round"/></svg>
+            </div>
+            <div style={{ flex: 1, textAlign: "left" }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: C.text, marginBottom: 4 }}>Delivery</div>
+              <div style={{ display: "flex", gap: 14 }}>
+                {[
+                  { label: "Pending",   val: delivery.pending     },
+                  { label: "Delivered", val: delivery.delivered   },
+                  { label: "Failed",    val: delivery.undelivered },
+                ].map(s => (
+                  <div key={s.label}>
+                    <span style={{ fontSize: 13, fontWeight: 800, color: C.text }}>{s.val}</span>
+                    <span style={{ fontSize: 10, color: C.sub, marginLeft: 3 }}>{s.label}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div style={{ textAlign: "right", flexShrink: 0 }}>
+              <div style={{ fontSize: 13, fontWeight: 800, color: C.blue }}>+₹{delEarn}</div>
+              <div style={{ fontSize: 9, color: C.sub, marginTop: 1 }}>to earn</div>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke={C.sub} strokeWidth="2" strokeLinecap="round"/></svg>
+          </button>
+
+          {/* RTO row */}
+          <button onClick={() => navigate("shipmentlist")} style={{
+            width: "100%", background: "none", border: "none", cursor: "pointer",
+            padding: "13px 16px", display: "flex", alignItems: "center", gap: 12,
+            borderLeft: `3px solid ${C.orange}`,
+          }}>
+            <div style={{ width: 36, height: 36, borderRadius: 10, background: "#FFF3E0", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M9 14l-4-4 4-4M5 10h11a4 4 0 010 8h-1" stroke={C.orange} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            </div>
+            <div style={{ flex: 1, textAlign: "left" }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: C.text, marginBottom: 4 }}>Reverse Pickup</div>
+              <div style={{ display: "flex", gap: 14 }}>
+                {[
+                  { label: "Pending",   val: rto.pending   },
+                  { label: "Completed", val: rto.completed },
+                ].map(s => (
+                  <div key={s.label}>
+                    <span style={{ fontSize: 13, fontWeight: 800, color: C.text }}>{s.val}</span>
+                    <span style={{ fontSize: 10, color: C.sub, marginLeft: 3 }}>{s.label}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div style={{ textAlign: "right", flexShrink: 0 }}>
+              <div style={{ fontSize: 13, fontWeight: 800, color: C.blue }}>+₹{rtoEarn}</div>
+              <div style={{ fontSize: 9, color: C.sub, marginTop: 1 }}>to earn</div>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke={C.sub} strokeWidth="2" strokeLinecap="round"/></svg>
+          </button>
+        </div>
+
+      </div>
+      <BottomNav active="tasks" navigate={navigate} />
+    </div>
+  );
+};
+
+// ── SCREEN 2b: SHIPMENT LIST ──────────────────────────────
+const ShipmentListScreen = ({ navigate }) => {
+  const [tab, setTab] = useState("deliveries");
+  const deliveries = SHIPMENTS.filter(s => s.type !== "RTO Handover");
+  const pickups    = SHIPMENTS.filter(s => s.type === "RTO Handover");
+  const list       = tab === "deliveries" ? deliveries : pickups;
+
+  const Card = ({ s }) => (
+    <div
+      onClick={() => navigate("detail", s)}
+      style={{
+        background: C.card, borderRadius: 14, cursor: "pointer",
+        textAlign: "left", width: "100%",
+        boxShadow: "0 1px 5px rgba(0,0,0,0.07)",
+        borderLeft: `4px solid ${s.type === "RTO Handover" ? C.orange : C.blue}`,
+      }}
+    >
+      {/* ── Row 1: name + map/call icons ── */}
+      <div style={{ padding: "12px 12px 8px 14px", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+        <div style={{ flex: 1, marginRight: 8 }}>
+          <div style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 2 }}>{s.name}</div>
+          <div style={{ fontSize: 11, color: C.sub }}>{s.addrType} · {s.service} · #{s.id.split("-")[1]}</div>
+        </div>
+        <div style={{ display: "flex", gap: 6, flexShrink: 0 }} onClick={e => e.stopPropagation()}>
+          <div style={{ width: 32, height: 32, borderRadius: 8, background: C.blueLt, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z" fill={C.blue}/></svg>
+          </div>
+          <div style={{ width: 32, height: 32, borderRadius: 8, background: C.greenLt, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1-9.4 0-17-7.6-17-17 0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" fill={C.green}/></svg>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Row 2: full address ── */}
+      <div style={{ padding: "0 14px 10px", display: "flex", alignItems: "flex-start", gap: 6 }}>
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0, marginTop: 3 }}>
+          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill={C.sub}/>
+        </svg>
+        <span style={{ fontSize: 12, color: C.sub, lineHeight: 1.55 }}>{s.address}</span>
+      </div>
+
+      {/* ── Row 3: payment + due date / zone + earn ── */}
+      <div style={{ padding: "8px 14px 12px", borderTop: `1px solid ${C.border}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          {s.payment === "COD" && s.type !== "RTO Handover" ? (
+            <div style={{ background: "#FFF3E0", borderRadius: 6, padding: "3px 9px", alignSelf: "flex-start" }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: C.orange }}>COD  ₹{s.codAmt.toLocaleString("en-IN")}</span>
+            </div>
+          ) : (
+            <div style={{ background: C.greenLt, borderRadius: 6, padding: "3px 9px", alignSelf: "flex-start" }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: C.green }}>{s.type === "RTO Handover" ? "RVP" : "Prepaid"}</span>
+            </div>
+          )}
+          <span style={{ fontSize: 11, color: C.red, fontWeight: 600 }}>Due {s.pdd}</span>
+        </div>
+        <div style={{ textAlign: "right" }}>
+          <div style={{ fontSize: 11, color: C.sub, marginBottom: 4 }}>📍 {s.distance || s.zone}</div>
+          <div style={{ background: C.greenLt, borderRadius: 6, padding: "3px 9px", display: "inline-block" }}>
+            <span style={{ fontSize: 12, fontWeight: 700, color: C.green }}>₹{s.totalPay} on {s.type === "RTO Handover" ? "reverse pickup" : "delivery"}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", height: "100%", background: C.bg, fontFamily: F.base }}>
+
+      <Header title="My Tasks" onBack={() => navigate("tasks")} />
+
+      {/* ── Tabs ── */}
+      <div style={{ background: C.card, borderBottom: `1px solid ${C.border}`, display: "flex", flexShrink: 0 }}>
+        {[["deliveries", `My Deliveries (${deliveries.length})`], ["pickups", `My Pickups (${pickups.length})`]].map(([id, label]) => (
+          <button key={id} onClick={() => setTab(id)} style={{
+            flex: 1, background: "none", border: "none", cursor: "pointer",
+            padding: "13px 8px", fontSize: 13, fontWeight: tab === id ? 700 : 500,
+            color: tab === id ? C.blue : C.sub,
+            borderBottom: `2.5px solid ${tab === id ? C.blue : "transparent"}`,
+          }}>{label}</button>
+        ))}
+      </div>
+
+      {/* ── List ── */}
+      <div style={{ flex: 1, overflowY: "auto", padding: "10px 12px", display: "flex", flexDirection: "column", gap: 8 }}>
+        {list.length === 0 ? (
+          <div style={{ textAlign: "center", padding: "48px 0", color: C.sub, fontSize: 14 }}>
+            No {tab === "deliveries" ? "tasks" : "pickups"} pending
+          </div>
+        ) : list.map(s => <Card key={s.id} s={s} />)}
+      </div>
+
+      <BottomNav active="tasks" navigate={navigate} />
+    </div>
+  );
+};
+
+// ── SWIPE BUTTON ──────────────────────────────────────────
+const SwipeButton = ({ label, sublabel, color, onComplete }) => {
+  const [dragX, setDragX] = useState(0);
+  const [done,  setDone]  = useState(false);
+  const [trackW, setTrackW] = useState(320);
+  const trackRef = React.useRef(null);
+  const thumbW = 56;
+  const maxDrag = Math.max(trackW - thumbW - 8, 10);
+
+  React.useEffect(() => {
+    if (trackRef.current) setTrackW(trackRef.current.offsetWidth);
+  }, []);
+
+  const onMouseDown = (e) => {
+    if (done) return;
+    const startX = e.clientX - dragX;
+    const onMove = (mv) => {
+      const nx = Math.max(0, Math.min(mv.clientX - startX, maxDrag));
+      setDragX(nx);
+      if (nx >= maxDrag - 4) { cleanup(); handleDone(); }
+    };
+    const cleanup = () => { window.removeEventListener("mousemove", onMove); window.removeEventListener("mouseup", cleanup); };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", () => { cleanup(); setDragX(d => { if (d < maxDrag - 4) return 0; return d; }); });
+  };
+
+  const onTouchStart = (e) => {
+    if (done) return;
+    const startX = e.touches[0].clientX - dragX;
+    const onMove = (tv) => {
+      const nx = Math.max(0, Math.min(tv.touches[0].clientX - startX, maxDrag));
+      setDragX(nx);
+      if (nx >= maxDrag - 4) { cleanup(); handleDone(); }
+    };
+    const cleanup = () => { window.removeEventListener("touchmove", onMove); window.removeEventListener("touchend", cleanup); };
+    window.addEventListener("touchmove", onMove, { passive: true });
+    window.addEventListener("touchend", cleanup);
+  };
+
+  const handleDone = () => { setDone(true); setDragX(maxDrag); setTimeout(onComplete, 380); };
+  const pct = dragX / maxDrag;
+
+  return (
+    <div style={{ padding: "0", background: "transparent" }}>
+      {sublabel && <div style={{ fontSize: 12, color: C.sub, textAlign: "center", marginBottom: 10 }}>{sublabel}</div>}
+      <div ref={trackRef} style={{
+        position: "relative", height: 56, borderRadius: 99,
+        background: done ? color : `linear-gradient(90deg, ${color}22 ${pct * 100}%, ${C.bg} ${pct * 100}%)`,
+        border: `1.5px solid ${done ? color : C.border}`,
+        overflow: "hidden", userSelect: "none",
+        transition: done ? "background 0.3s" : "none",
+      }}>
+        {/* Track label */}
+        {!done && (
+          <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
+            <span style={{ fontSize: 15, fontWeight: 700, color: pct > 0.5 ? color : C.sub, opacity: 1 - pct * 0.7, letterSpacing: 0.3 }}>
+              {label} →
+            </span>
+          </div>
+        )}
+        {done && (
+          <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          </div>
+        )}
+        {/* Draggable thumb */}
+        {!done && (
+          <div
+            onMouseDown={onMouseDown}
+            onTouchStart={onTouchStart}
+            style={{
+              position: "absolute", left: 4 + dragX, top: 4,
+              width: thumbW, height: 48, borderRadius: 99,
+              background: color, cursor: "grab",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              boxShadow: "0 2px 8px rgba(0,0,0,0.18)",
+              transition: dragX === 0 ? "left 0.2s" : "none",
+            }}
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M9 18l6-6-6-6" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// ── SCREEN 3: SHIPMENT DETAIL ──────────────────────────────
+const DetailScreen = ({ shipment: s, navigate, from }) => {
+  const [earnOpen, setEarnOpen] = useState(false);
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", height: "100%", background: C.bg, fontFamily: F.base }}>
+
+      <Header title="Shipment Details" onBack={() => navigate(from || "shipmentlist")} />
+
+      <div style={{ flex: 1, overflowY: "auto" }}>
+
+        {/* ── 1. Customer + actions ── */}
+        <div style={{ background: C.card, padding: "14px 16px 12px", marginBottom: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+            <div style={{ width: 44, height: 44, borderRadius: "50%", background: C.blueLt, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 18, color: C.blue, flexShrink: 0 }}>
+              {s.name[0]}
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 17, fontWeight: 700, color: C.text }}>{s.name}</div>
+              <div style={{ fontSize: 12, color: C.sub, marginTop: 1 }}>{s.type} · {s.addrType}</div>
+            </div>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button style={{ width: 38, height: 38, borderRadius: 10, background: C.blueLt, border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z" fill={C.blue}/></svg>
+              </button>
+              <button style={{ width: 38, height: 38, borderRadius: 10, background: C.greenLt, border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1-9.4 0-17-7.6-17-17 0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" fill={C.green}/></svg>
+              </button>
+            </div>
+          </div>
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 6, padding: "10px 12px", background: C.bg, borderRadius: 10 }}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0, marginTop: 3 }}><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill={C.sub}/></svg>
+            <span style={{ fontSize: 13, color: C.sub, lineHeight: 1.55 }}>{s.address}</span>
+          </div>
+        </div>
+
+        {/* ── 2. Shipment essentials ── */}
+        <div style={{ background: C.card, marginBottom: 8 }}>
+          {[
+            { label: "AWB No",    val: s.id.split("-")[1],                              bold: true   },
+            { label: "Client",    val: s.client,                                        bold: true   },
+            { label: "PDD",       val: s.pdd,                                           red: true    },
+            { label: "Service",   val: s.service                                                     },
+            { label: "Distance",  val: s.distance                                                    },
+            s.payment === "COD" && { label: "COD Amount", val: `₹${s.codAmt.toLocaleString("en-IN")}`, orange: true },
+          ].filter(Boolean).map((row, i, arr) => (
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", borderBottom: i < arr.length - 1 ? `1px solid ${C.border}` : "none" }}>
+              <span style={{ fontSize: 13, color: C.sub }}>{row.label}</span>
+              <span style={{ fontSize: 14, fontWeight: row.bold ? 700 : 500, color: row.red ? C.red : row.orange ? C.orange : C.text }}>{row.val}</span>
+            </div>
+          ))}
+        </div>
+
+        {/* ── 3. Earnings — collapsible ── */}
+        <div style={{ background: C.card, marginBottom: 8 }}>
+          <button onClick={() => setEarnOpen(o => !o)}
+            style={{ width: "100%", background: "none", border: "none", cursor: "pointer", padding: "13px 16px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span style={{ fontSize: 13, fontWeight: 600, color: C.text }}>Earnings on Delivery</span>
+              <span style={{ fontSize: 16, fontWeight: 800, color: C.green }}>₹{s.totalPay}</span>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style={{ transform: earnOpen ? "rotate(180deg)" : "none", transition: "transform 0.2s" }}>
+              <path d="M6 9l6 6 6-6" stroke={C.sub} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </button>
+          {earnOpen && (
+            <div style={{ borderTop: `1px solid ${C.border}`, padding: "0 16px 12px" }}>
+              {[
+                { label: "Base Payout",    sub: `Zone ${s.zone}`,              val: `₹${s.basePay}`,    plain: true },
+                s.codBonus > 0 && { label: "COD Bonus",  sub: "Cash on delivery",      val: `+₹${s.codBonus}`  },
+                { label: "Distance Bonus", sub: `${s.distance} · ${s.zone}`,   val: `+₹${s.distBonus}` },
+                s.xbPremium && { label: "XB Premium",    sub: "Premium shipment",       val: `+₹${s.xbPremium}` },
+              ].filter(Boolean).map((row, i) => (
+                <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "9px 0", borderBottom: `1px solid ${C.border}` }}>
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 500, color: C.text }}>{row.label}</div>
+                    <div style={{ fontSize: 11, color: C.sub }}>{row.sub}</div>
+                  </div>
+                  <span style={{ fontSize: 14, fontWeight: 700, color: row.plain ? C.text : C.green }}>{row.val}</span>
+                </div>
+              ))}
+              <button onClick={() => navigate("ratecard")} style={{ background: "none", border: "none", cursor: "pointer", paddingTop: 10, fontSize: 13, color: C.blue, fontWeight: 600 }}>
+                View rate card →
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div style={{ height: 12 }} />
+      </div>
+
+      {/* ── Single swipe action ── */}
+      <div style={{ background: "white", borderTop: `1px solid ${C.border}`, padding: "12px 16px 20px", flexShrink: 0 }}>
+        <div style={{ fontSize: 12, color: C.sub, textAlign: "center", marginBottom: 10 }}>
+          Earn <span style={{ fontWeight: 700, color: C.green }}>₹{s.totalPay}</span> on successful delivery
+        </div>
+        <SwipeButton
+          label="Swipe to Attempt"
+          color={C.blue}
+          onComplete={() => navigate("delivery", s)}
+        />
+      </div>
+    </div>
+  );
+};
+
+// ── SCREEN 4: DELIVERY FORM ───────────────────────────────
+const DeliveryScreen = ({ shipment: s, navigate, from, routeActive, onRouteComplete }) => {
+  const [status,       setStatus]       = useState("Delivered");
+  const [otp,          setOtp]          = useState(["","","",""]);
+  const [deliveredTo,  setDeliveredTo]  = useState("");
+  const [receiver,     setReceiver]     = useState("");
+  const [phone,        setPhone]        = useState("");
+  const [ndrReason,    setNdrReason]    = useState("");
+  const [reattempt,    setReattempt]    = useState("");
+  const [photoIdType,  setPhotoIdType]  = useState("");
+  const [photoIdNo,    setPhotoIdNo]    = useState("");
+
+  const isDelivered  = status === "Delivered";
+  const needsReceiver = deliveredTo && deliveredTo !== "Self";
+
+  const inputStyle = {
+    width: "100%", boxSizing: "border-box",
+    padding: "12px 14px", borderRadius: 10,
+    border: `1.5px solid ${C.border}`,
+    fontSize: 15, color: C.text, background: "white",
+    outline: "none", fontFamily: F.base,
+    appearance: "none", WebkitAppearance: "none",
+  };
+  const labelStyle = { fontSize: 13, color: C.sub, fontWeight: 500, marginBottom: 6, display: "block" };
+  const fieldWrap  = { marginBottom: 16 };
+  const Chevron = () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}>
+      <path d="M6 9l6 6 6-6" stroke={C.sub} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  );
+  const Divider = ({ label }) => (
+    <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "4px 0 18px" }}>
+      <div style={{ flex: 1, height: 1, background: C.border }} />
+      <span style={{ fontSize: 11, color: C.sub, fontWeight: 600, letterSpacing: "0.5px" }}>{label}</span>
+      <div style={{ flex: 1, height: 1, background: C.border }} />
+    </div>
+  );
+
+  const handleOtp = (i, val) => {
+    if (val.length > 1) return;
+    const next = [...otp]; next[i] = val; setOtp(next);
+  };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", height: "100%", background: C.bg, fontFamily: F.base }}>
+
+      <Header title="Update Delivery" onBack={() => navigate(from || "detail", s)} />
+
+      <div style={{ flex: 1, overflowY: "auto" }}>
+
+        {/* ── Shipment context ── */}
+        <div style={{ background: "white", padding: "13px 16px", borderBottom: `1px solid ${C.border}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div>
+            <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{s.name}</div>
+            <div style={{ fontSize: 12, color: C.sub, marginTop: 2 }}>#{s.id.split("-")[1]} · {s.client} · Code: 55</div>
+          </div>
+          {s.payment === "COD" ? (
+            <div style={{ background: "#FFF3E0", borderRadius: 8, padding: "5px 12px", textAlign: "center" }}>
+              <div style={{ fontSize: 10, color: C.orange, fontWeight: 600, marginBottom: 1 }}>COD</div>
+              <div style={{ fontSize: 15, fontWeight: 800, color: C.orange }}>₹{s.codAmt.toLocaleString("en-IN")}</div>
+            </div>
+          ) : (
+            <div style={{ background: C.greenLt, borderRadius: 8, padding: "5px 12px", textAlign: "center" }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: C.green }}>Prepaid</div>
+            </div>
+          )}
+        </div>
+
+        <div style={{ padding: "18px 16px 0" }}>
+
+          {/* ── 1. Delivery Status toggle ── */}
+          <div style={{ ...fieldWrap, marginBottom: 20 }}>
+            <span style={labelStyle}>Shipment Status</span>
+            <div style={{ display: "flex", gap: 8 }}>
+              {[["Delivered","✓  Delivered", C.green], ["Undelivered","✕  Not Delivered", C.red]].map(([val, label, col]) => (
+                <button key={val} onClick={() => setStatus(val)} style={{
+                  flex: 1, padding: "11px 0", borderRadius: 10, cursor: "pointer",
+                  fontSize: 13, fontWeight: 700,
+                  background: status === val ? col : "white",
+                  border: `1.5px solid ${status === val ? col : C.border}`,
+                  color: status === val ? "white" : C.sub,
+                  transition: "all 0.15s",
+                }}>{label}</button>
+              ))}
+            </div>
+          </div>
+
+          {/* ══ DELIVERED FLOW ══ */}
+          {isDelivered && (<>
+
+            {/* OTP — Prepaid only */}
+            {s.payment !== "COD" && (
+              <div style={{ ...fieldWrap, marginBottom: 20 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                  <span style={labelStyle}>Delivery OTP</span>
+                  <button style={{ display: "flex", alignItems: "center", gap: 5, background: "white", border: `1px solid ${C.border}`, borderRadius: 8, padding: "4px 10px", fontSize: 12, fontWeight: 600, color: C.sub, cursor: "pointer" }}>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1-9.4 0-17-7.6-17-17 0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" fill={C.sub}/></svg>
+                    OTP via Call
+                  </button>
+                </div>
+                <div style={{ display: "flex", gap: 10 }}>
+                  {otp.map((d, i) => (
+                    <input key={i} value={d} maxLength={1} onChange={e => handleOtp(i, e.target.value)}
+                      style={{ ...inputStyle, textAlign: "center", fontSize: 22, fontWeight: 800, padding: "12px 0", letterSpacing: 2 }} />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Delivered To */}
+            <div style={fieldWrap}>
+              <span style={labelStyle}>Delivered To</span>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {["Self", "Neighbour", "Security Guard", "Receptionist", "Watchman", "Family Member"].map(opt => (
+                  <button key={opt} onClick={() => setDeliveredTo(opt)} style={{
+                    padding: "8px 14px", borderRadius: 20, cursor: "pointer",
+                    fontSize: 13, fontWeight: 600,
+                    background: deliveredTo === opt ? C.blueLt : "white",
+                    border: `1.5px solid ${deliveredTo === opt ? C.blue : C.border}`,
+                    color: deliveredTo === opt ? C.blue : C.sub,
+                  }}>{opt}</button>
+                ))}
+              </div>
+            </div>
+
+            {/* Receiver Name — hide if Self */}
+            {needsReceiver && (
+              <div style={fieldWrap}>
+                <span style={labelStyle}>Receiver's Name</span>
+                <input value={receiver} onChange={e => setReceiver(e.target.value)}
+                  placeholder="Enter receiver name" style={inputStyle} />
+              </div>
+            )}
+
+            {/* Phone — hide if Self */}
+            {needsReceiver && (
+              <div style={fieldWrap}>
+                <span style={labelStyle}>Receiver's Phone <span style={{ fontWeight: 400, color: C.sub }}>(if available)</span></span>
+                <input value={phone} onChange={e => setPhone(e.target.value)}
+                  placeholder="Enter phone number" type="tel" style={inputStyle} />
+              </div>
+            )}
+
+            <Divider label="OPTIONAL" />
+
+            {/* Photo ID Proof */}
+            <div style={fieldWrap}>
+              <span style={labelStyle}>Photo ID Proof</span>
+              <div style={{ position: "relative" }}>
+                <select value={photoIdType} onChange={e => setPhotoIdType(e.target.value)}
+                  style={{ ...inputStyle, color: photoIdType ? C.text : C.sub, paddingRight: 36 }}>
+                  <option value="">Select ID type</option>
+                  <option>Aadhaar Card</option>
+                  <option>PAN Card</option>
+                  <option>Driving Licence</option>
+                  <option>Voter ID</option>
+                  <option>Passport</option>
+                  <option>Pension Payment Book</option>
+                </select>
+                <Chevron />
+              </div>
+            </div>
+
+            {photoIdType && (
+              <div style={fieldWrap}>
+                <span style={labelStyle}>Photo ID No.</span>
+                <input value={photoIdNo} onChange={e => setPhotoIdNo(e.target.value)}
+                  placeholder="e.g. XXXX XXXX 1234" style={inputStyle} />
+              </div>
+            )}
+
+            {/* Sender Name */}
+            <div style={{ ...fieldWrap, marginBottom: 20 }}>
+              <span style={labelStyle}>Sender Name</span>
+              <div style={{ ...inputStyle, display: "flex", justifyContent: "space-between", alignItems: "center", background: C.bg }}>
+                <span style={{ color: C.text, fontWeight: 500 }}>{s.client}</span>
+                <span style={{ fontSize: 11, color: C.sub, background: "white", borderRadius: 6, padding: "2px 8px", border: `1px solid ${C.border}` }}>Prefilled</span>
+              </div>
+            </div>
+
+            <Divider label="PROOF" />
+
+            {/* ID Proof + POD tiles */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 20 }}>
+              <button style={{ background: "white", borderRadius: 12, border: `1.5px solid ${C.border}`, padding: "16px 12px", display: "flex", flexDirection: "column", alignItems: "center", gap: 8, cursor: "pointer" }}>
+                <div style={{ width: 44, height: 44, borderRadius: 10, background: C.blue, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="13" r="4" stroke="white" strokeWidth="1.8"/><path d="M9 3H5a2 2 0 00-2 2v12a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2h-4l-2-2H9L7 3" stroke="white" strokeWidth="1.8" strokeLinecap="round"/></svg>
+                </div>
+                <span style={{ fontSize: 12, fontWeight: 600, color: C.text }}>ID Proof</span>
+                <span style={{ fontSize: 11, color: C.sub }}>Tap to capture</span>
+              </button>
+              <button style={{ background: "white", borderRadius: 12, border: `1.5px dashed ${C.border}`, padding: "16px 12px", display: "flex", flexDirection: "column", alignItems: "center", gap: 8, cursor: "pointer" }}>
+                <div style={{ width: 44, height: 44, borderRadius: 10, background: C.bg, border: `1.5px solid ${C.border}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" stroke={C.sub} strokeWidth="1.8" strokeLinecap="round"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" stroke={C.sub} strokeWidth="1.8" strokeLinecap="round"/></svg>
+                </div>
+                <span style={{ fontSize: 12, fontWeight: 600, color: C.text }}>POD Signature</span>
+                <span style={{ fontSize: 11, color: C.sub }}>Tap to sign</span>
+              </button>
+            </div>
+
+          </>)}
+
+          {/* ══ NOT DELIVERED FLOW ══ */}
+          {!isDelivered && (<>
+
+            {/* Non-delivery reason */}
+            <div style={{ ...fieldWrap, marginBottom: 20 }}>
+              <span style={labelStyle}>Reason for Non-delivery</span>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {[
+                  ["Customer Absent",       "No one home at the time of delivery"],
+                  ["Customer Refused",      "Customer declined to accept the package"],
+                  ["Wrong Address",         "Address on package does not match location"],
+                  ["Address Not Found",     "Unable to locate the delivery address"],
+                  ["Premises Closed",       "Shop / office / building was shut"],
+                  ["Requested Rescheduling","Customer asked to deliver on another day"],
+                ].map(([val, sub]) => (
+                  <button key={val} onClick={() => setNdrReason(val)} style={{
+                    textAlign: "left", padding: "11px 14px", borderRadius: 10, cursor: "pointer",
+                    background: ndrReason === val ? C.blueLt : "white",
+                    border: `1.5px solid ${ndrReason === val ? C.blue : C.border}`,
+                    display: "flex", alignItems: "center", gap: 12,
+                  }}>
+                    <div style={{ width: 18, height: 18, borderRadius: "50%", border: `2px solid ${ndrReason === val ? C.blue : C.border}`, background: ndrReason === val ? C.blue : "white", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      {ndrReason === val && <div style={{ width: 6, height: 6, borderRadius: "50%", background: "white" }} />}
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 14, fontWeight: 600, color: ndrReason === val ? C.blue : C.text }}>{val}</div>
+                      <div style={{ fontSize: 11, color: C.sub, marginTop: 2 }}>{sub}</div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Reattempt date — shown when rescheduling */}
+            {ndrReason === "Requested Rescheduling" && (
+              <div style={{ ...fieldWrap, marginBottom: 20 }}>
+                <span style={labelStyle}>Reattempt Date</span>
+                <input type="date" value={reattempt} onChange={e => setReattempt(e.target.value)}
+                  style={inputStyle} />
+              </div>
+            )}
+
+          </>)}
+
+        </div>
+        <div style={{ height: 8 }} />
+      </div>
+
+      <div style={{ background: "white", borderTop: `1px solid ${C.border}`, padding: "12px 16px 20px", flexShrink: 0 }}>
+        <div style={{ fontSize: 12, color: C.sub, textAlign: "center", marginBottom: 10 }}>
+          {isDelivered
+            ? <>Earn <span style={{ fontWeight: 700, color: C.green }}>₹{s.totalPay}</span> on confirmation</>
+            : <span style={{ color: C.sub }}>No earnings for undelivered shipment</span>
+          }
+        </div>
+        <SwipeButton
+          label={isDelivered ? "Swipe to Submit" : "Swipe to Mark Undelivered"}
+          color={isDelivered ? C.blue : C.red}
+          onComplete={() => { if (routeActive && onRouteComplete) { onRouteComplete(s.id, isDelivered ? "delivered" : "ndr"); } else { navigate("success", s); } }}
+        />
+      </div>
+    </div>
+  );
+};
+
+// ── SCREEN 5: SUCCESS ──────────────────────────────────────
+const SuccessScreen = ({ shipment: s, navigate }) => (
+  <div style={{ display: "flex", flexDirection: "column", height: "100%", background: C.bg, fontFamily: F.base }}>
+
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 24 }}>
+      <div style={{ width: 80, height: 80, borderRadius: "50%", background: C.greenLt, border: `3px solid ${C.green}`, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 20 }}>
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke={C.green} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+      </div>
+      <div style={{ fontSize: 22, fontWeight: 700, color: C.text, marginBottom: 4 }}>Delivery Marked!</div>
+      <div style={{ fontSize: 14, color: C.sub, marginBottom: 28, textAlign: "center" }}>{s.name} · {s.id.split("-")[1]}</div>
+
+      {/* Earnings card */}
+      <div style={{ background: C.card, borderRadius: 16, padding: "20px 24px", width: "100%", marginBottom: 14, boxShadow: "0 2px 12px rgba(0,0,0,0.07)" }}>
+        <div style={{ fontSize: 13, color: C.sub, marginBottom: 4 }}>You just earned</div>
+        <div style={{ fontSize: 44, fontWeight: 700, color: C.green, marginBottom: 6 }}>₹{s.totalPay}</div>
+        <div style={{ display: "flex", gap: 12 }}>
+          <span style={{ fontSize: 12, color: C.sub }}>Base ₹{s.basePay}</span>
+          {s.codBonus > 0 && <span style={{ fontSize: 12, color: C.green }}>+COD ₹{s.codBonus}</span>}
+          <span style={{ fontSize: 12, color: C.green }}>+Distance ₹{s.distBonus}</span>
+        </div>
+      </div>
+
+      {/* Next tier nudge */}
+      <div style={{ background: C.blueLt, borderRadius: 12, padding: "12px 16px", width: "100%", marginBottom: 24 }}>
+        <div style={{ fontSize: 13, color: C.blue, fontWeight: 600 }}>3 more deliveries → unlock next tier bonus</div>
+        <div style={{ fontSize: 12, color: C.sub, marginTop: 2 }}>View your full earnings breakdown</div>
+      </div>
+
+      <button onClick={() => navigate("shipmentlist")} style={{ width: "100%", background: C.blue, color: "white", border: "none", borderRadius: 12, padding: "15px 0", fontSize: 16, fontWeight: 700, cursor: "pointer", marginBottom: 10 }}>
+        Next Shipment →
+      </button>
+      <button onClick={() => navigate("home")} style={{ background: "none", border: "none", color: C.sub, fontSize: 14, cursor: "pointer", padding: "8px 0" }}>
+        Back to Home
+      </button>
+    </div>
+    <BottomNav active="tasks" navigate={navigate} />
+  </div>
+);
+
+// ── SCREEN 6: MY EARNINGS ─────────────────────────────────
+const EarningsScreen = ({ navigate }) => {
+  const [period, setPeriod] = useState("week");
+  const maxBar = Math.max(...EARNINGS.weekData);
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", height: "100%", background: C.bg, fontFamily: F.base }}>
+
+      <Header title="My Earnings" />
+
+      <div style={{ flex: 1, overflowY: "auto" }}>
+        {/* Period tabs */}
+        <div style={{ background: C.card, padding: "10px 12px", display: "flex", gap: 6, borderBottom: `1px solid ${C.border}` }}>
+          {[["week","Last 7 days"], ["month","This Month"], ["custom","Custom"]].map(([id, label]) => (
+            <button key={id} onClick={() => setPeriod(id)} style={{ background: period === id ? C.blue : C.bg, color: period === id ? "white" : C.sub, border: "none", borderRadius: 20, padding: "6px 14px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>{label}</button>
+          ))}
+        </div>
+
+        {/* Total card */}
+        <div style={{ background: C.card, padding: "16px 16px 14px", marginBottom: 8 }}>
+          <div style={{ fontSize: 13, color: C.blue, fontWeight: 600, marginBottom: 4 }}>Total Earnings</div>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 12, marginBottom: 4 }}>
+            <span style={{ fontSize: 36, fontWeight: 700, color: C.text }}>₹{EARNINGS.total.toLocaleString("en-IN")}</span>
+            <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+              <UpArrow />
+              <span style={{ fontSize: 13, color: C.green, fontWeight: 600 }}>15% vs last week</span>
+            </div>
+          </div>
+          <div style={{ fontSize: 13, color: C.sub, marginBottom: 6 }}>Next payout on Monday</div>
+          <div style={{ background: C.blueLt, borderRadius: 6, display: "inline-block", padding: "3px 10px" }}>
+            <button onClick={() => navigate("ratecard")} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 13, color: C.blueText, fontWeight: 600 }}>View your new delivery rates →</button>
+          </div>
+        </div>
+
+        {/* Refer banner */}
+        <div style={{ background: C.card, padding: "12px 16px", marginBottom: 8, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div>
+            <div style={{ fontSize: 14, fontWeight: 600, color: C.text }}>Refer a friend, earn rewards!</div>
+            <div style={{ fontSize: 12, color: C.sub }}>Share your code and get a bonus.</div>
+          </div>
+          <button style={{ background: "none", border: "none", cursor: "pointer", fontSize: 14, color: C.blue, fontWeight: 700 }}>Refer Now</button>
+        </div>
+
+        {/* Bar chart */}
+        <div style={{ background: C.card, margin: "0 0 8px", padding: "16px" }}>
+          <div style={{ fontSize: 18, fontWeight: 700, color: C.text, marginBottom: 14 }}>Day-wise Earnings</div>
+          <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", height: 120, gap: 4, marginBottom: 8 }}>
+            {["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map((day, i) => (
+              <div key={day} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: 4 }}>
+                <div style={{ width: "100%", background: C.blue, borderRadius: "3px 3px 0 0", height: `${(EARNINGS.weekData[i] / maxBar) * 100}px` }} />
+                <span style={{ fontSize: 10, color: C.sub }}>{day}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Earnings Summary */}
+        <div style={{ background: C.card, marginBottom: 8, padding: "14px 16px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+            <span style={{ fontSize: 16, fontWeight: 700, color: C.text }}>Earnings Summary</span>
+            <button onClick={() => navigate("earningssummary")} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 13, color: C.blue, fontWeight: 600, display: "flex", alignItems: "center", gap: 2 }}>
+              View Details <ArrowRight />
+            </button>
+          </div>
+          {[
+            { label: "Base Payout", sub: "Your base rate based payout", val: EARNINGS.basePayout },
+            { label: "Bonuses", sub: "COD & Distance Bonus", val: EARNINGS.bonuses },
+            { label: "XpressBees Premium/ Priority", sub: "Bonus for delivery of XB Premium & Priority", val: EARNINGS.xbPremPriority },
+            { label: "Flipkart Bonus", sub: "Bonus for delivery of Flipkart Shipments", val: EARNINGS.flipkart },
+          ].map((row, i) => (
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", padding: "12px 0", borderBottom: i < 3 ? `1px solid ${C.border}` : "none" }}>
+              <div>
+                <div style={{ fontSize: 15, fontWeight: 500, color: C.text }}>{row.label}</div>
+                <div style={{ fontSize: 12, color: C.sub, marginTop: 2 }}>{row.sub}</div>
+              </div>
+              <span style={{ fontSize: 15, fontWeight: 500, color: C.text }}>₹ {row.val.toLocaleString("en-IN")}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <BottomNav active="earnings" navigate={navigate} />
+    </div>
+  );
+};
+
+// ── SCREEN 7: RATE CARD ───────────────────────────────────
+const RateCardScreen = ({ navigate }) => (
+  <div style={{ display: "flex", flexDirection: "column", height: "100%", background: C.bg, fontFamily: F.base }}>
+
+    <Header title="My Rate Card" onBack={() => navigate("earnings")} />
+    <div style={{ flex: 1, overflowY: "auto", padding: "10px 12px 16px" }}>
+      {/* Active incentive banner */}
+      <div style={{ background: C.goldBg, borderRadius: 14, padding: "14px 16px", marginBottom: 10, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div>
+          <div style={{ fontSize: 13, color: "rgba(255,255,255,0.85)", fontWeight: 500 }}>Active Incentive</div>
+          <div style={{ fontSize: 17, fontWeight: 700, color: "white" }}>Diwali Bonanza +₹5/delivery</div>
+          <div style={{ fontSize: 12, color: "rgba(255,255,255,0.8)", marginTop: 2 }}>10th–15th October</div>
+        </div>
+        <div style={{ fontSize: 28 }}>🎉</div>
+      </div>
+
+      {[
+        {
+          title: "Forward Delivery", total: "₹2106",
+          rows: [
+            { label: "Base Payout", sub: "91 deliveries", val: "₹1365", subval: "₹15 per delivery" },
+            { label: "COD Bonus", sub: "23 deliveries", val: "₹230", subval: "₹10 per delivery" },
+            { label: "Distance Bonus (0-2km)", sub: "12 deliveries", val: "₹12", subval: "₹1 per delivery" },
+            { label: "Distance Bonus (2-4km)", sub: "14 deliveries", val: "₹28", subval: "₹2 per delivery" },
+            { label: "Distance Bonus (4+km)", sub: "20 deliveries", val: "₹60", subval: "₹3 per delivery" },
+            { label: "XpressBees Premium", sub: "9 deliveries", val: "₹90", subval: "₹10 per delivery" },
+            { label: "XpressBees Priority", sub: "7 deliveries", val: "₹77", subval: "₹11 per delivery" },
+            { label: "Flipkart Incentive", sub: "7 deliveries", val: "₹84", subval: "₹12 per delivery" },
+            { label: "Incentives", sub: "", val: "₹160", subval: "" },
+          ],
+        },
+        {
+          title: "Same Address Delivery", total: "₹150",
+          rows: [
+            { label: "Base Payout", sub: "", val: "₹100", subval: "" },
+            { label: "Incentives", sub: "", val: "₹50", subval: "" },
+          ],
+        },
+      ].map(section => (
+        <div key={section.title} style={{ background: C.card, borderRadius: 12, marginBottom: 10, overflow: "hidden", boxShadow: "0 1px 4px rgba(0,0,0,0.06)" }}>
+          <div style={{ padding: "12px 16px", borderBottom: `1px solid ${C.border}`, display: "flex", justifyContent: "space-between" }}>
+            <span style={{ fontSize: 17, fontWeight: 700, color: C.text }}>{section.title}</span>
+            <span style={{ fontSize: 17, fontWeight: 700, color: C.text }}>{section.total}</span>
+          </div>
+          {section.rows.map((row, i) => (
+            <div key={i} style={{ padding: "10px 16px", borderBottom: i < section.rows.length - 1 ? `1px solid ${C.border}` : "none" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                <span style={{ fontSize: 14, fontWeight: 500, color: C.text }}>{row.label}</span>
+                <span style={{ fontSize: 14, fontWeight: 500, color: C.text }}>{row.val}</span>
+              </div>
+              {(row.sub || row.subval) && (
+                <div style={{ display: "flex", justifyContent: "space-between", marginTop: 2 }}>
+                  <span style={{ fontSize: 12, color: C.sub }}>{row.sub}</span>
+                  <span style={{ fontSize: 12, color: C.sub }}>{row.subval}</span>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+    <BottomNav active="earnings" navigate={navigate} />
+  </div>
+);
+
+// ── SCREEN 8: EARNINGS SUMMARY ────────────────────────────
+const EarningsSummaryScreen = ({ navigate }) => (
+  <div style={{ display: "flex", flexDirection: "column", height: "100%", background: C.bg, fontFamily: F.base }}>
+
+    <Header title="Earnings Summary" onBack={() => navigate("earnings")} />
+    <div style={{ flex: 1, overflowY: "auto", padding: "10px 12px 16px" }}>
+      {/* Total */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 4px", marginBottom: 6 }}>
+        <span style={{ fontSize: 18, fontWeight: 700, color: C.text }}>Total Payout</span>
+        <span style={{ fontSize: 18, fontWeight: 700, color: C.text }}>₹ 2500</span>
+      </div>
+      {/* White card */}
+      <div style={{ background: C.card, borderRadius: 12, overflow: "hidden", boxShadow: "0 1px 4px rgba(0,0,0,0.06)", marginBottom: 10 }}>
+        {[
+          { section: "Forward Delivery", total: "₹ 2106", rows: [
+            { label: "Base Payout", sub: "91 deliveries", val: "₹ 1365", subval: "₹ 15 per delivery" },
+            { label: "COD Bonus", sub: "23 deliveries", val: "₹ 230", subval: "₹ 10 per delivery" },
+            { label: "Distance Bonus", sub: "0-2 kms (12)", val: "₹ 100", subval: "₹ 1 per delivery", extra: [["2-4 kms (14 deliveries)", "₹ 2 per delivery"], ["4+ kms (20 deliveries)", "₹ 3 per delivery"]] },
+            { label: "XpressBees Premium", sub: "9 deliveries", val: "₹ 90", subval: "₹ 10 per delivery" },
+            { label: "XpressBees Priority", sub: "7 deliveries", val: "₹ 77", subval: "₹ 11 per delivery" },
+            { label: "Flipkart Incentive", sub: "7 deliveries", val: "₹ 84", subval: "₹ 12 per delivery" },
+            { label: "Incentives", sub: "", val: "₹ 160", subval: "", bold: true },
+          ]},
+        ].map(sec => (
+          <div key={sec.section}>
+            <div style={{ padding: "12px 16px", borderBottom: `1px solid ${C.border}`, display: "flex", justifyContent: "space-between" }}>
+              <span style={{ fontSize: 17, fontWeight: 700, color: C.text }}>{sec.section}</span>
+              <span style={{ fontSize: 17, fontWeight: 700, color: C.text }}>{sec.total}</span>
+            </div>
+            {sec.rows.map((row, i) => (
+              <div key={i} style={{ padding: "10px 16px", borderBottom: i < sec.rows.length - 1 ? `1px solid ${C.border}` : "none" }}>
+                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span style={{ fontSize: 15, fontWeight: row.bold ? 700 : 500, color: C.text }}>{row.label}</span>
+                  <span style={{ fontSize: 15, fontWeight: row.bold ? 700 : 500, color: C.text }}>{row.val}</span>
+                </div>
+                {(row.sub || row.subval) && (
+                  <div style={{ display: "flex", justifyContent: "space-between", marginTop: 2 }}>
+                    <span style={{ fontSize: 13, color: C.sub }}>{row.sub}</span>
+                    <span style={{ fontSize: 13, color: C.sub }}>{row.subval}</span>
+                  </div>
+                )}
+                {row.extra?.map(([l, r], j) => (
+                  <div key={j} style={{ display: "flex", justifyContent: "space-between", marginTop: 2 }}>
+                    <span style={{ fontSize: 13, color: C.sub }}>{l}</span>
+                    <span style={{ fontSize: 13, color: C.sub }}>{r}</span>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+    <BottomNav active="earnings" navigate={navigate} />
+  </div>
+);
+
+// ── ROUTING HELPERS ───────────────────────────────────────
+const haversine = (a, b) => {
+  const R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180;
+  const x = Math.sin(dLat/2)**2 + Math.cos(a.lat*Math.PI/180) * Math.cos(b.lat*Math.PI/180) * Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1-x));
+};
+
+// Nearest-neighbour TSP from hub
+const buildRoute = (shipments) => {
+  const stops = [...shipments];
+  const route = [];
+  let current = HUB;
+  while (stops.length) {
+    let nearest = stops.reduce((best, s) =>
+      haversine(current, s) < haversine(current, best) ? s : best, stops[0]);
+    route.push(nearest);
+    stops.splice(stops.indexOf(nearest), 1);
+    current = nearest;
+  }
+  return route;
+};
+
+// Project lat/lng to SVG x/y within a given viewBox
+const project = (lat, lng, allPts, svgW, svgH, pad = 32) => {
+  const lats = allPts.map(p => p.lat), lngs = allPts.map(p => p.lng);
+  const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+  const minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
+  const scaleX = (svgW - pad*2) / (maxLng - minLng || 0.001);
+  const scaleY = (svgH - pad*2) / (maxLat - minLat || 0.001);
+  return {
+    x: pad + (lng - minLng) * scaleX,
+    y: svgH - pad - (lat - minLat) * scaleY,  // flip Y — higher lat = higher on screen
+  };
+};
+
+// ── SCREEN: ROUTE PLANNER ─────────────────────────────────
+
+// ── SCREEN: ROUTE PLANNER (preview before start) ─────────
+const RoutePlannerScreen = ({ navigate, onStartGuidance, routeHasProgress }) => {
+  const route = buildRoute(SHIPMENTS);
+  let totalDist = 0;
+  const legs = route.map((stop, i) => {
+    const d = haversine(i === 0 ? HUB : route[i - 1], stop);
+    totalDist += d;
+    return { stop, distFromPrev: d };
+  });
+  const allPts = [HUB, ...SHIPMENTS];
+  const SVG_W = 358, SVG_H = 190;
+  const hubPt = project(HUB.lat, HUB.lng, allPts, SVG_W, SVG_H);
+  const stopPts = route.map(s => project(s.lat, s.lng, allPts, SVG_W, SVG_H));
+  const polyline = [hubPt, ...stopPts].map(p => `${p.x},${p.y}`).join(" ");
+  const stopColor = s => s.type === "RTO Handover" ? C.orange : C.blue;
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", height: "100%", background: C.bg, fontFamily: F.base }}>
+
+      <Header title="Route Guidance" onBack={() => navigate("tasks")} />
+
+      <div style={{ flex: 1, overflowY: "auto" }}>
+        {/* Summary — no est. time */}
+        <div style={{ background: "white", padding: "12px 20px", borderBottom: `1px solid ${C.border}`, display: "flex", justifyContent: "space-around" }}>
+          {[
+            { val: route.length, label: "Stops", col: C.text },
+            { val: `${totalDist.toFixed(1)} km`, label: "Distance", col: C.text },
+            { val: `₹${SHIPMENTS.reduce((s, x) => s + x.totalPay, 0)}`, label: "Earnings", col: C.green },
+          ].map(({ val, label, col }) => (
+            <div key={label} style={{ textAlign: "center" }}>
+              <div style={{ fontSize: 20, fontWeight: 800, color: col }}>{val}</div>
+              <div style={{ fontSize: 11, color: C.sub, marginTop: 1 }}>{label}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Map */}
+        <div style={{ background: "#e8eff7", margin: "10px 12px 0", borderRadius: 14, overflow: "hidden", boxShadow: "0 1px 6px rgba(0,0,0,0.08)" }}>
+          <svg width={SVG_W} height={SVG_H} viewBox={`0 0 ${SVG_W} ${SVG_H}`} style={{ display: "block" }}>
+            <rect width={SVG_W} height={SVG_H} fill="#e8eff7" />
+            <line x1="0" y1="65" x2={SVG_W} y2="65" stroke="#d0dcea" strokeWidth="5" />
+            <line x1="0" y1="130" x2={SVG_W} y2="130" stroke="#d0dcea" strokeWidth="5" />
+            <line x1="90" y1="0" x2="90" y2={SVG_H} stroke="#d0dcea" strokeWidth="5" />
+            <line x1="210" y1="0" x2="210" y2={SVG_H} stroke="#d0dcea" strokeWidth="5" />
+            <polyline points={polyline} fill="none" stroke={C.blue} strokeWidth="2.5" strokeDasharray="6 4" strokeLinecap="round" strokeLinejoin="round" opacity="0.7" />
+            {stopPts.map((pt, i) => (
+              <g key={i}>
+                <circle cx={pt.x} cy={pt.y} r="13" fill="white" stroke={stopColor(route[i])} strokeWidth="2" />
+                <text x={pt.x} y={pt.y + 5} textAnchor="middle" fontSize="10" fontWeight="800" fill={stopColor(route[i])}>{i + 1}</text>
+              </g>
+            ))}
+            <circle cx={hubPt.x} cy={hubPt.y} r="13" fill={C.blue} stroke="white" strokeWidth="2" />
+            <text x={hubPt.x} y={hubPt.y + 4} textAnchor="middle" fontSize="7" fontWeight="800" fill="white">HUB</text>
+          </svg>
+          <div style={{ background: "white", padding: "6px 14px", display: "flex", gap: 16, borderTop: `1px solid ${C.border}` }}>
+            {[["Delivery", C.blue], ["RTO Pickup", C.orange]].map(([l, col]) => (
+              <div key={l} style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                <div style={{ width: 8, height: 8, borderRadius: "50%", background: col }} />
+                <span style={{ fontSize: 11, color: C.sub }}>{l}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Compact stop list */}
+        <div style={{ padding: "10px 12px 4px" }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: C.sub, marginBottom: 6, paddingLeft: 4, letterSpacing: 0.4 }}>OPTIMISED ORDER</div>
+
+          {/* Hub start row */}
+          <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "7px 12px", background: C.blueLt, borderRadius: 10, marginBottom: 2 }}>
+            <div style={{ width: 26, height: 26, borderRadius: "50%", background: C.blue, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              <svg width="12" height="12" viewBox="0 0 24 24"><path d="M3 9L12 2l9 7v11a1 1 0 01-1 1H4a1 1 0 01-1-1V9z" fill="white" /></svg>
+            </div>
+            <span style={{ fontSize: 13, fontWeight: 700, color: C.blue }}>Start — {HUB.name}</span>
+          </div>
+
+          {legs.map(({ stop: s, distFromPrev }, i) => {
+            const col = stopColor(s);
+            const isLast = i === legs.length - 1;
+            const isRTO = s.type === "RTO Handover";
+            const isCOD = s.payment === "COD" && !isRTO;
+            const tc = isCOD || isRTO ? { bg: "#FFF3E0", col: C.orange } : { bg: C.greenLt, col: C.green };
+            // Build earnings breakdown string
+            const parts = [`Base ₹${s.basePay}`];
+            if (s.codBonus  > 0) parts.push(`COD +₹${s.codBonus}`);
+            if (s.distBonus > 0) parts.push(`Dist +₹${s.distBonus}`);
+            if (s.xbPremium  > 0) parts.push(`XB Premium +₹${s.xbPremium}`);
+            if (s.xbPriority > 0) parts.push(`XB Priority +₹${s.xbPriority}`);
+            if (s.flipkart   > 0) parts.push(`Flipkart +₹${s.flipkart}`);
+            return (
+              <div key={s.id} style={{ display: "flex", gap: 0, marginBottom: isLast ? 0 : 16 }}>
+                {/* Timeline spine */}
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 34, flexShrink: 0 }}>
+                  <div style={{ width: 2, height: 10, background: C.border }} />
+                  <div style={{ fontSize: 8, color: C.sub, fontWeight: 600, background: "white", border: `1px solid ${C.border}`, borderRadius: 3, padding: "1px 4px", whiteSpace: "nowrap", marginBottom: 3 }}>{distFromPrev.toFixed(1)}km</div>
+                  <div style={{ width: 26, height: 26, borderRadius: "50%", background: "white", border: `2px solid ${col}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 800, color: col, flexShrink: 0 }}>{i + 1}</div>
+                  {!isLast && <div style={{ width: 2, flex: 1, background: C.border, minHeight: 16 }} />}
+                </div>
+
+                {/* Card */}
+                <div style={{ flex: 1, marginLeft: 10 }}>
+                  <div style={{ background: "white", borderRadius: 14, borderLeft: `3px solid ${col}`, overflow: "hidden", boxShadow: "0 1px 6px rgba(0,0,0,0.07)" }}>
+                    {/* Card header row */}
+                    <div style={{ padding: "12px 14px 7px", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{s.name}</div>
+                        <div style={{ fontSize: 11, color: C.sub, marginTop: 2 }}>{s.locality} · {s.addrType} · {s.service}</div>
+                      </div>
+                      <div style={{ display: "flex", gap: 5, flexShrink: 0, marginLeft: 10 }}>
+                        <span style={{ fontSize: 10, fontWeight: 700, color: tc.col, background: tc.bg, borderRadius: 20, padding: "3px 8px", whiteSpace: "nowrap" }}>
+                          {isRTO ? "RVP" : s.payment}
+                        </span>
+                      </div>
+                    </div>
+                    {/* Full address */}
+                    <div style={{ padding: "0 14px 10px", display: "flex", alignItems: "flex-start", gap: 6 }}>
+                      <svg width="9" height="9" viewBox="0 0 24 24" fill={C.sub} style={{ flexShrink: 0, marginTop: 3 }}><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/></svg>
+                      <span style={{ fontSize: 12, color: C.sub, lineHeight: 1.55 }}>{s.address}</span>
+                    </div>
+                    {/* Earnings row */}
+                    <div style={{ borderTop: `1px solid ${C.border}`, padding: "9px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: 9, color: C.sub, fontWeight: 700, letterSpacing: 0.4, marginBottom: 2 }}>DELIVERY PAY</div>
+                        <div style={{ fontSize: 11, color: C.sub, lineHeight: 1.4 }}>{parts.join(" · ")}</div>
+                      </div>
+                      <div style={{ textAlign: "right", flexShrink: 0 }}>
+                        <div style={{ fontSize: 9, color: C.sub, fontWeight: 700, letterSpacing: 0.4, marginBottom: 2 }}>YOU EARN</div>
+                        <div style={{ fontSize: 18, fontWeight: 900, color: C.green }}>₹{s.totalPay}</div>
+                      </div>
+                    </div>
+                    {/* COD collect */}
+                    {isCOD && (
+                      <div style={{ borderTop: `1px solid #FFD580`, padding: "8px 14px", background: "#FFFBF5", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <span style={{ fontSize: 11, color: C.orange, fontWeight: 600 }}>⚠ Cash to collect</span>
+                        <span style={{ fontSize: 15, fontWeight: 900, color: C.orange }}>₹{s.codAmt.toLocaleString("en-IN")}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+
+          {/* Return to hub */}
+          <div style={{ display: "flex", gap: 0, marginTop: 0 }}>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 34 }}>
+              <div style={{ width: 2, height: 10, background: C.border }} />
+              <div style={{ fontSize: 8, color: C.sub, fontWeight: 600, background: "white", border: `1px solid ${C.border}`, borderRadius: 3, padding: "1px 4px", whiteSpace: "nowrap", marginBottom: 3 }}>
+                {haversine(legs[legs.length - 1].stop, HUB).toFixed(1)}km
+              </div>
+              <div style={{ width: 24, height: 24, borderRadius: "50%", background: C.blue, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <svg width="10" height="10" viewBox="0 0 24 24"><path d="M3 9L12 2l9 7v11a1 1 0 01-1 1H4a1 1 0 01-1-1V9z" fill="white" /></svg>
+              </div>
+            </div>
+            <div style={{ flex: 1, marginLeft: 8 }}>
+              <div style={{ padding: "8px 12px", background: C.blueLt, borderRadius: 10 }}>
+                <span style={{ fontSize: 13, fontWeight: 700, color: C.blue }}>Return — {HUB.name}</span>
+              </div>
+            </div>
+          </div>
+          <div style={{ height: 16 }} />
+        </div>
+      </div>
+
+      <div style={{ background: "white", borderTop: `1px solid ${C.border}`, padding: "12px 16px 20px", flexShrink: 0 }}>
+        {routeHasProgress && (
+          <div style={{ background: C.blueLt, borderRadius: 10, padding: "8px 14px", marginBottom: 10, display: "flex", alignItems: "center", gap: 8 }}>
+            <div style={{ width: 8, height: 8, borderRadius: "50%", background: C.blue }} />
+            <span style={{ fontSize: 12, color: C.blue, fontWeight: 600 }}>Route in progress — you have unfinished stops</span>
+          </div>
+        )}
+        <button onClick={onStartGuidance}
+          style={{ width: "100%", background: C.blue, color: "white", border: "none", borderRadius: 12, padding: "15px 0", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>
+          {routeHasProgress ? "Resume Route Guidance →" : "Start Route Guidance →"}
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// ── SCREEN: ROUTE GUIDANCE (active, during delivery) ──────
+const RouteGuidanceScreen = ({ route, progress, currentIdx, onStopTap, onExit, onAbort, navigate }) => {
+  const [mapCollapsed, setMapCollapsed] = useState(false);
+  const [showExitMenu,   setShowExitMenu]   = useState(false);
+  const [expandedStops,  setExpandedStops]  = useState({});   // { [id]: true } for out-of-turn expanded
+  const [searchQuery,    setSearchQuery]    = useState("");
+  const [showScanner,    setShowScanner]    = useState(false);
+  const [scanResult,     setScanResult]     = useState(null);  // AWB found after scan
+
+  const toggleExpand = (id) => setExpandedStops(prev => ({ ...prev, [id]: !prev[id] }));
+
+  const allPts  = [HUB, ...SHIPMENTS];
+  const SVG_W   = 358, SVG_H = 170;
+  const hubPt   = project(HUB.lat, HUB.lng, allPts, SVG_W, SVG_H);
+  const stopPts = route.map(s => project(s.lat, s.lng, allPts, SVG_W, SVG_H));
+  const allDone = route.every(s => progress[s.id]);
+
+  const stopColor = (s, i) => {
+    if (progress[s.id] === "delivered") return C.green;
+    if (progress[s.id] === "ndr")       return "#aaa";
+    if (i === currentIdx)               return C.blue;
+    return s.type === "RTO Handover"    ? C.orange : C.blue;
+  };
+  const typeLabel  = s => {
+    if (s.type === "RTO Handover") return "RVP";
+    return s.payment === "COD" ? "COD" : "Prepaid";
+  };
+  const typeColors = s => (s.type === "RTO Handover" || s.payment === "COD")
+    ? { bg: "#FFF3E0", col: C.orange }
+    : { bg: C.greenLt, col: C.green };
+
+  const activeStop  = allDone ? null : route[currentIdx];
+  const upcoming    = route.filter((s, i) => !progress[s.id] && i !== currentIdx);
+  const filteredUpcoming = upcoming.filter(s =>
+    !searchQuery ||
+    s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    s.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    s.locality.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+  const done        = route.filter(s => progress[s.id]);
+  const delivered   = done.filter(s => progress[s.id] === "delivered");
+  const earnedSoFar = delivered.reduce((sum, s) => sum + s.totalPay, 0);
+
+  // COD tracking
+  const totalCOD     = route.filter(s => s.payment === "COD" && s.type !== "RTO Handover").reduce((sum, s) => sum + s.codAmt, 0);
+  const collectedCOD = delivered.filter(s => s.payment === "COD" && s.type !== "RTO Handover").reduce((sum, s) => sum + s.codAmt, 0);
+  const pendingCOD   = route.filter(s => s.payment === "COD" && s.type !== "RTO Handover" && !progress[s.id]).reduce((sum, s) => sum + s.codAmt, 0);
+
+  // Earnings breakdown string
+  const earningsBreakdown = s => {
+    const parts = [`Base ₹${s.basePay}`];
+    if (s.codBonus   > 0) parts.push(`COD +₹${s.codBonus}`);
+    if (s.distBonus  > 0) parts.push(`Dist +₹${s.distBonus}`);
+    if (s.xbPremium  > 0) parts.push(`XB Premium +₹${s.xbPremium}`);
+    if (s.xbPriority > 0) parts.push(`XB Priority +₹${s.xbPriority}`);
+    if (s.flipkart   > 0) parts.push(`Flipkart +₹${s.flipkart}`);
+    return parts.join(" · ");
+  };
+
+  const StopCard = ({ s, idx, isActive = false, isDone = false, isExpanded = false, onExpand }) => {
+    const col = isDone ? (progress[s.id] === "delivered" ? C.green : "#aaa") : isActive ? C.blue : stopColor(s, idx);
+    const tc  = typeColors(s);
+    const isRP = s.type === "RTO Handover";
+    const showCTA = isActive || isExpanded;
+    return (
+      <div
+        onClick={!isActive && !isDone && onExpand ? onExpand : undefined}
+        style={{
+          background: "white",
+          borderRadius: 16,
+          border: isActive ? `2px solid ${C.blue}` : isExpanded ? `2px solid ${C.blue}` : `1px solid ${C.border}`,
+          overflow: "hidden",
+          boxShadow: isActive ? "0 4px 16px rgba(37,131,216,0.18)" : isExpanded ? "0 4px 16px rgba(37,131,216,0.12)" : isDone ? "none" : "0 1px 6px rgba(0,0,0,0.07)",
+          opacity: isDone ? 0.72 : 1,
+          cursor: !isActive && !isDone && onExpand ? "pointer" : "default",
+        }}>
+
+        {/* ── Top status bar ── */}
+        <div style={{
+          background: isActive ? C.blue : isExpanded ? C.blueLt : isDone ? (progress[s.id] === "delivered" ? C.greenLt : "#f5f5f5") : "#f8fafc",
+          padding: "8px 14px",
+          display: "flex", justifyContent: "space-between", alignItems: "center",
+          borderBottom: `1px solid ${isActive ? "rgba(255,255,255,0.18)" : C.border}`,
+        }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            {isActive && <div style={{ width: 8, height: 8, borderRadius: "50%", background: "white", animation: "pulse 1.4s infinite", flexShrink: 0 }} />}
+            {isDone && (
+              <div style={{ width: 20, height: 20, borderRadius: "50%", background: progress[s.id] === "delivered" ? C.green : "#bbb", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+              </div>
+            )}
+            {!isActive && !isDone && (
+              <div style={{ width: 22, height: 22, borderRadius: "50%", border: `2px solid ${isExpanded ? C.blue : col}`, background: isExpanded ? C.blue : "white", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 800, color: isExpanded ? "white" : col, flexShrink: 0 }}>
+                {idx + 1}
+              </div>
+            )}
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 700, lineHeight: 1.2,
+                color: isActive ? "white" : isExpanded ? C.blue : isDone ? (progress[s.id] === "delivered" ? C.green : "#888") : C.sub,
+              }}>
+                {isActive
+                  ? `Stop ${idx + 1} of ${route.length} · Now Delivering`
+                  : isDone
+                    ? (progress[s.id] === "delivered" ? "Delivered ✓" : "Not Delivered · NDR")
+                    : isExpanded
+                      ? `Stop ${idx + 1} · Out-of-turn delivery`
+                      : `Stop ${idx + 1} of ${route.length}`}
+              </div>
+              {!isActive && !isDone && (
+                <div style={{ fontSize: 10, color: isExpanded ? C.blue : C.sub, marginTop: 1 }}>
+                  {isExpanded ? "Tap to collapse" : "Tap to deliver out of turn"}
+                </div>
+              )}
+            </div>
+          </div>
+          {/* Right side: Nav + Call icons (active/expanded only) + YOU EARN */}
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+            {(isActive || isExpanded) && (
+              <>
+                {/* Navigate button */}
+                <div
+                  onClick={e => e.stopPropagation()}
+                  style={{
+                    width: 36, height: 36, borderRadius: 10,
+                    background: isActive ? "rgba(255,255,255,0.2)" : C.blueLt,
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    cursor: "pointer", flexShrink: 0,
+                  }}
+                  title="Navigate"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                    <path d="M3 11l19-9-9 19-2-8-8-2z" stroke={isActive ? "white" : C.blue} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                </div>
+                {/* Call button */}
+                <div
+                  onClick={e => e.stopPropagation()}
+                  style={{
+                    width: 36, height: 36, borderRadius: 10,
+                    background: isActive ? "rgba(255,255,255,0.2)" : C.greenLt,
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    cursor: "pointer", flexShrink: 0,
+                  }}
+                  title="Call customer"
+                >
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+                    <path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1-9.4 0-17-7.6-17-17 0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z"
+                      stroke={isActive ? "white" : C.green} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                </div>
+              </>
+            )}
+            {/* YOU EARN */}
+            <div style={{ textAlign: "right" }}>
+              <div style={{ fontSize: 9, fontWeight: 600, color: isActive ? "rgba(255,255,255,0.7)" : C.sub, letterSpacing: 0.3 }}>YOU EARN</div>
+              <div style={{ fontSize: 15, fontWeight: 900,
+                color: isActive ? "white" : isExpanded ? C.blue : isDone && progress[s.id] === "delivered" ? C.green : isDone ? "#aaa" : C.blue,
+              }}>
+                ₹{s.totalPay}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ── Card body — always shown for active/done, shown when expanded for upcoming ── */}
+        {(isActive || isDone || isExpanded) && (
+          <div style={{ padding: "14px 14px 12px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
+              <div style={{ flex: 1, marginRight: 10 }}>
+                <div style={{ fontSize: 17, fontWeight: 800, color: C.text, lineHeight: 1.25 }}>{s.name}</div>
+                <div style={{ fontSize: 12, color: C.sub, marginTop: 3 }}>{s.locality} · {s.addrType} · {s.service}</div>
+              </div>
+              <span style={{ fontSize: 11, fontWeight: 700, color: tc.col, background: tc.bg, padding: "3px 9px", borderRadius: 20, flexShrink: 0, whiteSpace: "nowrap" }}>
+                {typeLabel(s)}
+              </span>
+            </div>
+
+            <div style={{ display: "flex", alignItems: "flex-start", gap: 7, padding: "9px 11px", background: C.bg, borderRadius: 10, marginBottom: 10 }}>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill={C.sub} style={{ flexShrink: 0, marginTop: 3 }}>
+                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+              </svg>
+              <span style={{ fontSize: 12, color: C.sub, lineHeight: 1.6 }}>{s.address}</span>
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+              <span style={{ fontSize: 11, color: C.sub }}>AWB #{s.id.split("-")[1]}</span>
+              <span style={{ fontSize: 11, color: C.red, fontWeight: 600 }}>Due {s.pdd}</span>
+            </div>
+
+            <div style={{ background: C.greenLt, borderRadius: 8, padding: "7px 11px", marginBottom: s.payment === "COD" && !isRP ? 8 : 0, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontSize: 11, color: "#2a7a4f" }}>{earningsBreakdown(s)}</span>
+              <span style={{ fontSize: 13, fontWeight: 800, color: C.green, flexShrink: 0, marginLeft: 8 }}>= ₹{s.totalPay}</span>
+            </div>
+
+            {s.payment === "COD" && !isRP && (
+              <div style={{ background: "#FFF8F0", border: `1px solid #FFD580`, borderRadius: 8, padding: "8px 11px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div>
+                  <div style={{ fontSize: 10, color: C.orange, fontWeight: 700, letterSpacing: 0.3, marginBottom: 1 }}>CASH TO COLLECT</div>
+                  <div style={{ fontSize: 17, fontWeight: 900, color: C.orange }}>₹{s.codAmt.toLocaleString("en-IN")}</div>
+                </div>
+                {isDone && (
+                  <span style={{ fontSize: 11, fontWeight: 700, padding: "4px 10px", borderRadius: 20, color: progress[s.id] === "delivered" ? C.green : "#999", background: progress[s.id] === "delivered" ? C.greenLt : "#f0f0f0" }}>
+                    {progress[s.id] === "delivered" ? "Collected ✓" : "Not collected"}
+                  </span>
+                )}
+              </div>
+            )}
+
+            {showCTA && (
+              <button onClick={(e) => { e.stopPropagation(); onStopTap(s); }} style={{
+                width: "100%", background: C.blue, color: "white", border: "none",
+                borderRadius: 12, padding: "14px 0", fontSize: 15, fontWeight: 700,
+                cursor: "pointer", marginTop: 12, letterSpacing: 0.2,
+              }}>
+                {isRP ? "Attempt Pickup →" : "Attempt Delivery →"}
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* ── Collapsed upcoming — just name + locality peek ── */}
+        {!isActive && !isDone && !isExpanded && (
+          <div style={{ padding: "10px 14px 12px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{s.name}</div>
+              <div style={{ fontSize: 11, color: C.sub, marginTop: 2 }}>{s.locality} · {s.addrType}</div>
+            </div>
+            <div style={{ textAlign: "right", flexShrink: 0 }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: tc.col, background: tc.bg, padding: "2px 8px", borderRadius: 20, display: "block", marginBottom: 4 }}>{typeLabel(s)}</span>
+              {s.payment === "COD" && !isRP && (
+                <span style={{ fontSize: 10, color: C.orange }}>COD ₹{s.codAmt.toLocaleString("en-IN")}</span>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", height: "100%", background: C.bg, fontFamily: F.base }}>
+
+
+      {/* Header */}
+      <div style={{ background: "white", height: 54, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 16px", borderBottom: `1px solid ${C.border}`, flexShrink: 0 }}>
+        <div>
+          <div style={{ fontSize: 15, fontWeight: 700 }}>Route Guidance</div>
+          <div style={{ fontSize: 11, color: C.sub, marginTop: 1 }}>
+            {done.length}/{route.length} stops done
+            {earnedSoFar > 0 && <> · <span style={{ color: C.green, fontWeight: 600 }}>₹{earnedSoFar} delivery pay earned</span></>}
+          </div>
+        </div>
+        <button onClick={() => setShowExitMenu(true)} style={{ background: C.bg, border: `1px solid ${C.border}`, borderRadius: 8, padding: "6px 12px", fontSize: 12, fontWeight: 600, color: C.sub, cursor: "pointer" }}>
+          Exit
+        </button>
+      </div>
+
+      {/* Exit menu overlay */}
+      {showExitMenu && (
+        <div style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, background: "rgba(0,0,0,0.45)", display: "flex", alignItems: "flex-end", zIndex: 100 }}
+          onClick={() => setShowExitMenu(false)}>
+          <div style={{ background: "white", width: "100%", borderRadius: "20px 20px 0 0", padding: "20px 16px 28px" }}
+            onClick={e => e.stopPropagation()}>
+            <div style={{ width: 36, height: 4, borderRadius: 2, background: C.border, margin: "0 auto 16px" }} />
+            <div style={{ fontSize: 16, fontWeight: 800, marginBottom: 4 }}>Exit Route Guidance?</div>
+            <div style={{ fontSize: 13, color: C.sub, marginBottom: 18 }}>Your progress is saved. You can resume later.</div>
+            <button onClick={onExit} style={{ width: "100%", background: C.blue, color: "white", border: "none", borderRadius: 12, padding: "14px 0", fontSize: 15, fontWeight: 700, cursor: "pointer", marginBottom: 10 }}>
+              Pause & Exit — Resume later
+            </button>
+            <button onClick={onAbort} style={{ width: "100%", background: "white", color: C.red, border: `1.5px solid ${C.red}`, borderRadius: 12, padding: "14px 0", fontSize: 15, fontWeight: 700, cursor: "pointer", marginBottom: 10 }}>
+              Discard Route & Exit
+            </button>
+            <button onClick={() => setShowExitMenu(false)} style={{ width: "100%", background: "none", border: "none", color: C.sub, fontSize: 14, cursor: "pointer", padding: "6px 0" }}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Collapsible map */}
+      {!mapCollapsed && (
+        <div style={{ background: "#e8eff7", flexShrink: 0 }}>
+          <svg width={SVG_W} height={SVG_H} viewBox={`0 0 ${SVG_W} ${SVG_H}`} style={{ display: "block" }}>
+            <rect width={SVG_W} height={SVG_H} fill="#e8eff7" />
+            <line x1="0" y1="57"  x2={SVG_W} y2="57"  stroke="#d0dcea" strokeWidth="5" />
+            <line x1="0" y1="114" x2={SVG_W} y2="114" stroke="#d0dcea" strokeWidth="5" />
+            <line x1="90"  y1="0" x2="90"  y2={SVG_H} stroke="#d0dcea" strokeWidth="5" />
+            <line x1="210" y1="0" x2="210" y2={SVG_H} stroke="#d0dcea" strokeWidth="5" />
+            <polyline points={[hubPt, ...stopPts].map(p => `${p.x},${p.y}`).join(" ")}
+              fill="none" stroke={C.blue} strokeWidth="2" strokeDasharray="5 4" strokeLinecap="round" strokeLinejoin="round" opacity="0.22" />
+            {route.map((s, i) => {
+              if (!progress[s.id]) return null;
+              const from = i === 0 ? hubPt : stopPts[i - 1];
+              return <line key={i} x1={from.x} y1={from.y} x2={stopPts[i].x} y2={stopPts[i].y} stroke={C.green} strokeWidth="2.5" strokeLinecap="round" opacity="0.8" />;
+            })}
+            {stopPts.map((pt, i) => {
+              const s = route[i];
+              const col = stopColor(s, i);
+              const isDone = !!progress[s.id];
+              const isActive = i === currentIdx && !isDone;
+              return (
+                <g key={i}>
+                  {isActive && <circle cx={pt.x} cy={pt.y} r="17" fill={C.blue} opacity="0.12" />}
+                  <circle cx={pt.x} cy={pt.y} r={isActive ? 13 : 10} fill={isDone ? col : isActive ? C.blue : "white"} stroke={isDone ? "white" : col} strokeWidth="2" />
+                  {isDone
+                    ? <text x={pt.x} y={pt.y + 5} textAnchor="middle" fontSize="11" fill="white">✓</text>
+                    : <text x={pt.x} y={pt.y + 4} textAnchor="middle" fontSize={isActive ? "10" : "8"} fontWeight="800" fill={isActive ? "white" : col}>{i + 1}</text>
+                  }
+                </g>
+              );
+            })}
+            <circle cx={hubPt.x} cy={hubPt.y} r="11" fill={C.blue} stroke="white" strokeWidth="2" />
+            <text x={hubPt.x} y={hubPt.y + 4} textAnchor="middle" fontSize="7" fontWeight="800" fill="white">HUB</text>
+          </svg>
+        </div>
+      )}
+
+      {/* Map toggle */}
+      <button onClick={() => setMapCollapsed(c => !c)} style={{
+        background: "white", border: "none", borderBottom: `1px solid ${C.border}`,
+        padding: "5px 0", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, flexShrink: 0,
+      }}>
+        <div style={{ width: 28, height: 3, borderRadius: 2, background: C.border }} />
+        <span style={{ fontSize: 11, color: C.sub, fontWeight: 600 }}>{mapCollapsed ? "▲ Show map" : "▼ Hide map"}</span>
+        <div style={{ width: 28, height: 3, borderRadius: 2, background: C.border }} />
+      </button>
+
+      <div style={{ flex: 1, overflowY: "auto" }}>
+
+        {/* ── COD tracking strip ── */}
+        {totalCOD > 0 && (
+          <div style={{ background: "white", borderBottom: `1px solid ${C.border}`, padding: "9px 16px", display: "flex", gap: 0, justifyContent: "space-around", flexShrink: 0 }}>
+            <div style={{ textAlign: "center" }}>
+              <div style={{ fontSize: 11, color: C.sub, marginBottom: 1 }}>Total COD</div>
+              <div style={{ fontSize: 14, fontWeight: 800, color: C.text }}>₹{totalCOD.toLocaleString("en-IN")}</div>
+            </div>
+            <div style={{ width: 1, background: C.border }} />
+            <div style={{ textAlign: "center" }}>
+              <div style={{ fontSize: 11, color: C.sub, marginBottom: 1 }}>Collected</div>
+              <div style={{ fontSize: 14, fontWeight: 800, color: C.green }}>₹{collectedCOD.toLocaleString("en-IN")}</div>
+            </div>
+            <div style={{ width: 1, background: C.border }} />
+            <div style={{ textAlign: "center" }}>
+              <div style={{ fontSize: 11, color: C.sub, marginBottom: 1 }}>Still to collect</div>
+              <div style={{ fontSize: 14, fontWeight: 800, color: pendingCOD > 0 ? C.orange : C.green }}>₹{pendingCOD.toLocaleString("en-IN")}</div>
+            </div>
+          </div>
+        )}
+
+        {/* ── Search / Scan bar ── */}
+        <div style={{ background: "white", padding: "10px 14px", borderBottom: `1px solid ${C.border}`, display: "flex", gap: 8, alignItems: "center" }}>
+          {/* Search input */}
+          <div style={{ flex: 1, display: "flex", alignItems: "center", background: C.bg, borderRadius: 10, padding: "0 12px", border: `1px solid ${C.border}`, height: 40 }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0, marginRight: 8 }}>
+              <circle cx="11" cy="11" r="8" stroke={C.sub} strokeWidth="2"/>
+              <path d="M21 21l-4.35-4.35" stroke={C.sub} strokeWidth="2" strokeLinecap="round"/>
+            </svg>
+            <input
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              placeholder="Search by name, AWB, locality…"
+              style={{ flex: 1, border: "none", background: "transparent", fontSize: 13, color: C.text, outline: "none" }}
+            />
+            {searchQuery && (
+              <button onClick={() => setSearchQuery("")} style={{ background: "none", border: "none", cursor: "pointer", color: C.sub, fontSize: 16, padding: 0, lineHeight: 1 }}>×</button>
+            )}
+          </div>
+          {/* Scan button */}
+          <button onClick={() => setShowScanner(true)} style={{
+            width: 40, height: 40, borderRadius: 10, background: C.blue,
+            border: "none", display: "flex", alignItems: "center", justifyContent: "center",
+            cursor: "pointer", flexShrink: 0,
+          }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M2 7V4a2 2 0 012-2h3M2 17v3a2 2 0 002 2h3M17 2h3a2 2 0 012 2v3M17 22h3a2 2 0 002-2v-3" stroke="white" strokeWidth="2" strokeLinecap="round"/>
+              <rect x="7" y="7" width="10" height="10" rx="1" stroke="white" strokeWidth="2"/>
+              <line x1="12" y1="7" x2="12" y2="17" stroke="white" strokeWidth="1.5" strokeLinecap="round"/>
+              <line x1="7" y1="12" x2="17" y2="12" stroke="white" strokeWidth="1.5" strokeLinecap="round"/>
+            </svg>
+          </button>
+        </div>
+
+        {/* ── Scanner overlay ── */}
+        {showScanner && (
+          <div style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, background: "#111", zIndex: 200, display: "flex", flexDirection: "column" }}>
+            <div style={{ background: "#111", padding: "14px 16px", display: "flex", alignItems: "center", gap: 12 }}>
+              <button onClick={() => { setShowScanner(false); setScanResult(null); }} style={{ background: "none", border: "none", color: "white", fontSize: 22, cursor: "pointer", padding: 0, lineHeight: 1 }}>✕</button>
+              <div style={{ color: "white", fontSize: 15, fontWeight: 700 }}>Scan Shipment Barcode</div>
+            </div>
+
+            {/* Camera viewfinder */}
+            <div style={{ flex: 1, position: "relative", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+              {/* Simulated camera feed */}
+              <div style={{ width: "100%", height: "100%", background: "linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)", position: "absolute" }}/>
+              {/* Scan frame */}
+              <div style={{ position: "relative", width: 240, height: 140, zIndex: 2 }}>
+                {/* Corner marks */}
+                {[[0,0,"top","left"],[0,1,"top","right"],[1,0,"bottom","left"],[1,1,"bottom","right"]].map(([r,c,v,h]) => (
+                  <div key={`${r}${c}`} style={{ position: "absolute", [v]: 0, [h]: 0, width: 24, height: 24,
+                    borderTop: v === "top" ? "3px solid white" : "none",
+                    borderBottom: v === "bottom" ? "3px solid white" : "none",
+                    borderLeft: h === "left" ? "3px solid white" : "none",
+                    borderRight: h === "right" ? "3px solid white" : "none",
+                  }}/>
+                ))}
+                {/* Scan line */}
+                <div style={{ position: "absolute", top: "50%", left: 0, right: 0, height: 2, background: `linear-gradient(90deg, transparent, ${C.blue}, transparent)`, animation: "scanline 1.5s ease-in-out infinite" }}/>
+              </div>
+              <div style={{ position: "absolute", bottom: 80, left: 0, right: 0, textAlign: "center" }}>
+                <div style={{ color: "rgba(255,255,255,0.7)", fontSize: 13 }}>Point camera at the shipment barcode</div>
+              </div>
+            </div>
+
+            {/* Simulate scan result */}
+            {scanResult ? (
+              <div style={{ background: "white", padding: "16px 16px 28px" }}>
+                <div style={{ fontSize: 13, color: C.sub, marginBottom: 6 }}>Shipment found</div>
+                <div style={{ fontSize: 16, fontWeight: 800, marginBottom: 2 }}>{scanResult.name}</div>
+                <div style={{ fontSize: 12, color: C.sub, marginBottom: 14 }}>{scanResult.address}</div>
+                <button onClick={() => { setShowScanner(false); setScanResult(null); setExpandedStops(prev => ({ ...prev, [scanResult.id]: true })); setSearchQuery(""); }}
+                  style={{ width: "100%", background: C.blue, color: "white", border: "none", borderRadius: 12, padding: "14px 0", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>
+                  Go to Shipment →
+                </button>
+              </div>
+            ) : (
+              <div style={{ background: "#1a1a1a", padding: "16px 16px 28px", display: "flex", flexDirection: "column", gap: 10 }}>
+                <div style={{ color: "rgba(255,255,255,0.5)", fontSize: 12, textAlign: "center" }}>Demo: tap to simulate scan</div>
+                {route.filter(s => !progress[s.id]).slice(0,3).map(s => (
+                  <button key={s.id} onClick={() => setScanResult(s)} style={{
+                    background: "#2a2a2a", border: "1px solid #333", borderRadius: 10,
+                    padding: "10px 14px", color: "white", cursor: "pointer", textAlign: "left",
+                    display: "flex", justifyContent: "space-between", alignItems: "center",
+                  }}>
+                    <div>
+                      <div style={{ fontSize: 13, fontWeight: 600 }}>{s.name}</div>
+                      <div style={{ fontSize: 11, color: "#888", marginTop: 2 }}>AWB #{s.id.split("-")[1]}</div>
+                    </div>
+                    <span style={{ fontSize: 11, color: "#888" }}>Tap to scan</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <style>{`@keyframes scanline { 0%,100%{top:10%} 50%{top:85%} }`}</style>
+          </div>
+        )}
+
+        {/* ── ALL DONE ── */}
+        {allDone && (
+          <div style={{ padding: "24px 16px", display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
+            <div style={{ width: 64, height: 64, borderRadius: "50%", background: C.greenLt, border: `3px solid ${C.green}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke={C.green} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </div>
+            <div style={{ textAlign: "center" }}>
+              <div style={{ fontSize: 20, fontWeight: 800 }}>Route Complete!</div>
+              <div style={{ fontSize: 13, color: C.sub, marginTop: 3 }}>All stops done. Head back to hub.</div>
+            </div>
+            <div style={{ background: "white", borderRadius: 14, padding: "14px 16px", width: "100%", boxShadow: "0 1px 6px rgba(0,0,0,0.07)" }}>
+              <div style={{ display: "flex", justifyContent: "space-around", marginBottom: collectedCOD > 0 ? 10 : 0 }}>
+                <div style={{ textAlign: "center" }}>
+                  <div style={{ fontSize: 22, fontWeight: 800, color: C.green }}>₹{earnedSoFar}</div>
+                  <div style={{ fontSize: 11, color: C.sub }}>Delivery pay</div>
+                </div>
+                <div style={{ textAlign: "center" }}>
+                  <div style={{ fontSize: 22, fontWeight: 800 }}>{delivered.length}</div>
+                  <div style={{ fontSize: 11, color: C.sub }}>Delivered</div>
+                </div>
+                <div style={{ textAlign: "center" }}>
+                  <div style={{ fontSize: 22, fontWeight: 800, color: C.sub }}>{done.length - delivered.length}</div>
+                  <div style={{ fontSize: 11, color: C.sub }}>NDR</div>
+                </div>
+              </div>
+              {collectedCOD > 0 && (
+                <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: 10, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <span style={{ fontSize: 12, color: C.sub }}>COD collected</span>
+                  <span style={{ fontSize: 15, fontWeight: 800, color: C.green }}>₹{collectedCOD.toLocaleString("en-IN")}</span>
+                </div>
+              )}
+            </div>
+            <button onClick={() => navigate("home")}
+              style={{ width: "100%", background: C.blue, color: "white", border: "none", borderRadius: 12, padding: "14px 0", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>
+              Return to Hub →
+            </button>
+          </div>
+        )}
+
+        {!allDone && (<>
+
+          {/* ── ACTIVE STOP ── */}
+          {activeStop && (
+            <div style={{ padding: "12px 14px 6px" }}>
+              <div style={{ fontSize: 10, fontWeight: 700, color: C.blue, letterSpacing: 0.6, marginBottom: 8 }}>▸ NOW DELIVERING</div>
+              <StopCard s={activeStop} idx={currentIdx} isActive={true} />
+            </div>
+          )}
+
+          {/* ── UPCOMING — expandable cards ── */}
+          {upcoming.length > 0 && (
+            <div style={{ padding: "6px 14px 6px" }}>
+              <div style={{ fontSize: 10, fontWeight: 700, color: C.sub, letterSpacing: 0.6, marginBottom: 8, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span>UPCOMING · {upcoming.length} STOP{upcoming.length > 1 ? "S" : ""}</span>
+                {searchQuery && <span style={{ color: C.blue, fontWeight: 600 }}>{filteredUpcoming.length} result{filteredUpcoming.length !== 1 ? "s" : ""}</span>}
+              </div>
+              {filteredUpcoming.length === 0 && (
+                <div style={{ textAlign: "center", padding: "20px 0", color: C.sub, fontSize: 13 }}>No shipments match "{searchQuery}"</div>
+              )}
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {filteredUpcoming.map(s => (
+                  <StopCard
+                    key={s.id}
+                    s={s}
+                    idx={route.indexOf(s)}
+                    isExpanded={!!expandedStops[s.id]}
+                    onExpand={() => toggleExpand(s.id)}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ── DONE — collapsible ── */}
+          {done.length > 0 && (
+            <div style={{ padding: "6px 14px 6px" }}>
+              <DoneSection done={done} progress={progress} route={route} StopCard={StopCard} />
+            </div>
+          )}
+
+        </>)}
+
+        <div style={{ height: 20 }} />
+      </div>
+    </div>
+  );
+};
+
+// Done section with expand/collapse
+const DoneSection = ({ done, progress, route, StopCard }) => {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <div>
+      <button onClick={() => setExpanded(e => !e)} style={{
+        width: "100%", background: "none", border: "none", padding: "4px 0 8px",
+        display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer",
+      }}>
+        <span style={{ fontSize: 10, fontWeight: 700, color: C.sub, letterSpacing: 0.6 }}>
+          DONE · {done.length} STOP{done.length > 1 ? "S" : ""}
+        </span>
+        <span style={{ fontSize: 12, color: C.blue, fontWeight: 600 }}>{expanded ? "▲ Hide" : "▼ Show all"}</span>
+      </button>
+
+      {/* Collapsed: slim summary list */}
+      {!expanded && (
+        <div style={{ background: "white", borderRadius: 12, overflow: "hidden", border: `1px solid ${C.border}` }}>
+          {done.map((s, i) => (
+            <div key={s.id} style={{
+              display: "flex", alignItems: "center", gap: 10,
+              padding: "10px 14px",
+              borderBottom: i < done.length - 1 ? `1px solid ${C.border}` : "none",
+              opacity: 0.7,
+            }}>
+              <div style={{ width: 22, height: 22, borderRadius: "50%", background: progress[s.id] === "delivered" ? C.green : "#c0c0c0", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="white" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.name}</div>
+                <div style={{ fontSize: 11, color: C.sub }}>{s.locality}</div>
+              </div>
+              <div style={{ textAlign: "right", flexShrink: 0 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: progress[s.id] === "delivered" ? C.green : "#999" }}>
+                  {progress[s.id] === "delivered" ? `₹${s.totalPay} earned` : "NDR"}
+                </div>
+                {progress[s.id] === "delivered" && s.payment === "COD" && s.type !== "RTO Handover" && (
+                  <div style={{ fontSize: 10, color: C.orange }}>COD ₹{s.codAmt.toLocaleString("en-IN")} ✓</div>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Expanded: full StopCards */}
+      {expanded && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {done.map(s => (
+            <StopCard key={s.id} s={s} idx={route.indexOf(s)} isDone={true} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ── ROOT ──────────────────────────────────────────────────
+function App() {
+  const [screen, setScreen] = useState("home");
+  const [selected, setSelected] = useState(null);
+  const [prevScreen, setPrevScreen] = useState("tasks"); // tracks where to go back to
+
+  // Route guidance — lifted to root so it survives screen transitions
+  const [routeActive, setRouteActive] = useState(false);
+  const [routeProgress, setRouteProgress] = useState({});
+  const [currentIdx, setCurrentIdx] = useState(0);
+  const ROUTE = buildRoute(SHIPMENTS);
+
+  const navigate = (s, data = null) => {
+    setPrevScreen(screen);   // remember where we came from
+    setScreen(s);
+    if (data) setSelected(data);
+  };
+
+  // Called when DeliveryScreen swipe completes during route guidance
+  const markStopDone = (shipmentId, outcome) => {
+    const next = { ...routeProgress, [shipmentId]: outcome };
+    setRouteProgress(next);
+    // Advance to next undone stop
+    let nextIdx = currentIdx + 1;
+    while (nextIdx < ROUTE.length && next[ROUTE[nextIdx].id]) nextIdx++;
+    setCurrentIdx(Math.min(nextIdx, ROUTE.length));
+    setScreen("routeguidance");
+  };
+
+  const startGuidance = () => {
+    // If resuming (has progress), keep progress as-is; if fresh start, reset
+    if (!routeHasProgress) {
+      setRouteProgress({});
+      setCurrentIdx(0);
+    }
+    setRouteActive(true);
+    setScreen("routeguidance");
+  };
+
+  // Pause — keeps progress intact for resume
+  const pauseGuidance = () => {
+    setRouteActive(false);
+    setScreen("tasks");
+  };
+
+  // Abort — full reset
+  const abortGuidance = () => {
+    setRouteActive(false);
+    setRouteProgress({});
+    setCurrentIdx(0);
+    setScreen("tasks");
+  };
+
+  const routeHasProgress = Object.keys(routeProgress).length > 0;
+
+  // If route is active and rider comes back to home, redirect to guidance
+  const resolvedScreen = (routeActive && screen === "home") ? "routeguidance" : screen;
+
+  const screens = {
+    home:           <HomeScreen navigate={navigate} />,
+    tasks:          <TasksScreen navigate={navigate} routeHasProgress={routeHasProgress} />,
+    shipmentlist:   <ShipmentListScreen navigate={navigate} />,
+    detail:         <DetailScreen shipment={selected || SHIPMENTS[0]} navigate={navigate} from={prevScreen} />,
+    delivery:       <DeliveryScreen
+                      shipment={selected || SHIPMENTS[0]}
+                      navigate={navigate}
+                      from={prevScreen}
+                      routeActive={routeActive}
+                      onRouteComplete={markStopDone}
+                    />,
+    success:        <SuccessScreen shipment={selected || SHIPMENTS[0]} navigate={navigate} />,
+    earnings:       <EarningsScreen navigate={navigate} />,
+    ratecard:       <RateCardScreen navigate={navigate} />,
+    earningssummary:<EarningsSummaryScreen navigate={navigate} />,
+    routeplanner:   <RoutePlannerScreen navigate={navigate} onStartGuidance={startGuidance} routeHasProgress={routeHasProgress} />,
+    routeguidance:  <RouteGuidanceScreen
+                      route={ROUTE}
+                      progress={routeProgress}
+                      currentIdx={currentIdx}
+                      onStopTap={s => navigate("detail", s)}
+                      onExit={pauseGuidance}
+                      onAbort={abortGuidance}
+                      navigate={navigate}
+                    />,
+  };
+
+  return (
+    <>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body, #root { height: 100%; }
+        body { background: #f6f7f8; font-family: '-apple-system','SF Pro Display','Helvetica Neue',sans-serif; }
+        input, select, button { font-family: '-apple-system','SF Pro Display','Helvetica Neue',sans-serif; }
+        ::-webkit-scrollbar { width: 0; }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+        @keyframes scanline { 0%,100%{top:10%} 50%{top:85%} }
+      `}</style>
+      <div style={{ width: "100%", height: "100vh", display: "flex", flexDirection: "column", background: C.bg, position: "relative", overflow: "hidden" }}>
+        {screens[resolvedScreen]}
+      </div>
+    </>
+  );
+}
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
