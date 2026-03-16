@@ -12,7 +12,6 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body, #root { height: 100%; width: 100%; }
     body { overflow: hidden; -webkit-tap-highlight-color: transparent; background: #f6f7f8; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif; }
-    /* Fix Babel CDN button rendering */
     button { display: inline-flex; align-items: center; justify-content: center; border: none; cursor: pointer; background: none; font-family: inherit; }
     input, select { font-family: inherit; }
     ::-webkit-scrollbar { width: 0; height: 0; }
@@ -363,7 +362,7 @@ const TasksScreen = ({ navigate, routeHasProgress }) => {
         </div>
 
         {/* ── PLAN MY ROUTE banner ── */}
-        <button onClick={() => navigate("routeplanner")} style={{
+        <button onClick={() => navigate(routeHasProgress ? "routeguidance" : "routeplanner")} style={{
           background: "white", border: `1.5px solid ${C.blue}`,
           borderRadius: 14, padding: "13px 16px", cursor: "pointer",
           display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left",
